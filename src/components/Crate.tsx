@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import type { AlbumArt } from "../types";
 import {
   DndContext,
   closestCenter,
@@ -16,6 +15,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useCrateStore } from "../store/useCrateStore";
+import { useSettingsStore } from "../store/useSettingsStore";
 import { useTracklistStore } from "../store/useTracklistStore";
 import { SortableAlbumItem } from "./SortableAlbumItem";
 import { SearchService } from "../services/searchService";
@@ -31,8 +31,9 @@ export const Crate: React.FC<CrateProps> = ({ onGenerate }) => {
     reorderAlbums,
     clearCrate,
     shuffleAlbums,
-    addAlbums,
+    replaceCrate,
   } = useCrateStore();
+  const enabledProviders = useSettingsStore((state) => state.enabledProviders);
   const { tracks } = useTracklistStore();
   const [isLoadingTracks, setIsLoadingTracks] = useState(false);
 
@@ -56,36 +57,12 @@ export const Crate: React.FC<CrateProps> = ({ onGenerate }) => {
   const handleLoadTracklist = async () => {
     setIsLoadingTracks(true);
     try {
-      const maxTracks = tracks.slice(0, 50);
-      const matches: AlbumArt[] = [];
-      const seenIds = new Set<string>();
-
-      const batchSize = 5;
-      for (let i = 0; i < maxTracks.length; i += batchSize) {
-        const batch = maxTracks.slice(i, i + batchSize);
-        const searchResults = await Promise.all(
-          batch.map((query) =>
-            SearchService.searchAll(query, 1).catch((err) => {
-              console.warn(`Failed to fetch for query: ${query}`, err);
-              return [] as AlbumArt[];
-            }),
-          ),
-        );
-
-        for (const results of searchResults) {
-          if (results && results.length > 0) {
-            const album = results[0];
-            if (!seenIds.has(album.id)) {
-              seenIds.add(album.id);
-              matches.push(album);
-            }
-          }
-        }
-      }
-
+      const matches = await SearchService.resolveTracklist(
+        tracks,
+        enabledProviders,
+      );
       if (matches.length > 0) {
-        clearCrate();
-        await addAlbums(matches);
+        await replaceCrate(matches);
       }
     } finally {
       setIsLoadingTracks(false);
@@ -110,6 +87,7 @@ export const Crate: React.FC<CrateProps> = ({ onGenerate }) => {
         <div className="flex gap-4 flex-wrap">
           {tracks.length > 0 && (
             <button
+              type="button"
               onClick={handleLoadTracklist}
               disabled={isLoadingTracks}
               className={`text-[10px] uppercase font-black tracking-widest transition-colors flex items-center gap-1 ${isLoadingTracks ? "text-blue-500 animate-pulse" : "text-gray-400 hover:text-blue-500"}`}
@@ -141,6 +119,7 @@ export const Crate: React.FC<CrateProps> = ({ onGenerate }) => {
 
           {selectedAlbums.length > 1 && (
             <button
+              type="button"
               onClick={shuffleAlbums}
               className="text-[10px] text-gray-400 hover:text-blue-500 uppercase font-black tracking-widest transition-colors flex items-center gap-1"
               title="Shuffle Crate"
@@ -164,6 +143,7 @@ export const Crate: React.FC<CrateProps> = ({ onGenerate }) => {
           )}
           {selectedAlbums.length > 0 && (
             <button
+              type="button"
               onClick={clearCrate}
               className="text-[10px] text-gray-400 hover:text-red-500 uppercase font-black tracking-widest transition-colors"
             >
@@ -215,6 +195,7 @@ export const Crate: React.FC<CrateProps> = ({ onGenerate }) => {
 
       {selectedAlbums.length > 0 && (
         <motion.button
+          type="button"
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={onGenerate}

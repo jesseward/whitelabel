@@ -8,51 +8,67 @@ import { MosaicStage } from "./MosaicStage";
 
 interface MosaicCanvasProps {
   albums: AlbumArt[];
-  columns?: number;
-  gap?: number;
-  padding?: number;
-  backgroundColor?: string;
 }
 
-export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({
-  albums,
-  columns: initialColumns = 3,
-  gap: initialGap = 2,
-  padding: initialPadding = 6,
-  backgroundColor: initialBgColor = "#0a0a0a",
-}) => {
+export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({ albums }) => {
   const stageRef = useRef<Konva.Stage>(null);
-  const [stageSize, setStageSize] = useState(800);
-  const [columns, setColumns] = useState(initialColumns);
-  const [gap, setGap] = useState(initialGap);
-  const [padding, setPadding] = useState(initialPadding);
-  const [bgColor, setBgColor] = useState(initialBgColor);
+  const stageContainerRef = useRef<HTMLDivElement>(null);
+  const [stageSize, setStageSize] = useState(() =>
+    typeof window !== "undefined"
+      ? Math.max(240, Math.min(Math.floor(window.innerWidth - 40), 800))
+      : 800,
+  );
+  const [columns, setColumns] = useState(3);
+  const [gap, setGap] = useState(2);
+  const [padding, setPadding] = useState(6);
+  const [bgColor, setBgColor] = useState("#0a0a0a");
   const [activeTab, setActiveTab] = useState<"settings" | "ai">("settings");
-
-  // AI Enhanced Image State
   const [enhancedImage, setEnhancedImage] = useState<string | null>(null);
 
-  const { format, setFormat, handleExport, getCanvasBase64 } = useMosaicExport({
+  const {
+    format,
+    setFormat,
+    handleExport,
+    getCanvasBase64,
+    isExporting,
+    exportWarning,
+  } = useMosaicExport({
     stageRef,
     albums,
     enhancedImage,
   });
 
-  // Responsive stage sizing
+  // Track actual container width so the stage fits cleanly beside the sidebar.
   useEffect(() => {
-    const updateSize = () => {
-      const width = Math.min(window.innerWidth - 40, 800);
-      setStageSize(width);
-    };
-    window.addEventListener("resize", updateSize);
-    updateSize();
-    return () => window.removeEventListener("resize", updateSize);
+    const container = stageContainerRef.current;
+    if (!container) return;
+
+    const clampWidth = (width: number) =>
+      Math.max(240, Math.min(Math.floor(width - 32), 800));
+
+    if (typeof ResizeObserver === "undefined") {
+      const handleResize = () => setStageSize(clampWidth(window.innerWidth));
+      window.addEventListener("resize", handleResize);
+      return () => window.removeEventListener("resize", handleResize);
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        setStageSize(clampWidth(entry.contentRect.width));
+      }
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
   }, []);
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 w-full max-w-7xl items-start">
       <div className="flex-1 flex flex-col items-center gap-6 w-full">
-        <div className="bg-white dark:bg-gray-900 p-4 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-800 w-full overflow-hidden flex justify-center relative">
+        <div
+          ref={stageContainerRef}
+          className="bg-white dark:bg-gray-900 p-4 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-800 w-full overflow-hidden flex justify-center relative"
+        >
           <MosaicStage
             stageRef={stageRef}
             albums={albums}
@@ -64,7 +80,6 @@ export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({
             isHidden={!!enhancedImage}
           />
 
-          {/* AI Result Overlay */}
           {enhancedImage && (
             <div className="relative group animate-in zoom-in-95 duration-500">
               <img
@@ -73,8 +88,9 @@ export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({
                 className="rounded-lg shadow-2xl max-w-full"
               />
               <button
+                type="button"
                 onClick={() => setEnhancedImage(null)}
-                className="absolute top-4 right-4 bg-black/50 hover:bg-black text-white px-3 py-1 rounded-full text-xs font-bold backdrop-blur-md transition-all opacity-0 group-hover:opacity-100"
+                className="absolute top-4 right-4 bg-black/50 hover:bg-black text-white px-3 py-1 rounded-full text-xs font-bold backdrop-blur-md transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
               >
                 Reset AI
               </button>
@@ -95,8 +111,15 @@ export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({
 
       <div className="w-full lg:w-80 flex flex-col gap-6">
         <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
-          <div className="flex border-b border-gray-100 dark:border-gray-800">
+          <div
+            role="tablist"
+            aria-label="Canvas editor panels"
+            className="flex border-b border-gray-100 dark:border-gray-800"
+          >
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "settings"}
               onClick={() => setActiveTab("settings")}
               className={`flex-1 py-4 text-xs font-black tracking-widest uppercase transition-colors ${
                 activeTab === "settings"
@@ -107,6 +130,9 @@ export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({
               Canvas Settings
             </button>
             <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "ai"}
               onClick={() => setActiveTab("ai")}
               className={`flex-1 py-4 text-xs font-black tracking-widest uppercase transition-colors ${
                 activeTab === "ai"
@@ -132,6 +158,8 @@ export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({
               setFormat={setFormat}
               onExport={handleExport}
               disabled={!!enhancedImage}
+              isExporting={isExporting}
+              exportWarning={exportWarning}
             />
           ) : (
             <AIPanel

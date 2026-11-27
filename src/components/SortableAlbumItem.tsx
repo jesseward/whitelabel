@@ -2,6 +2,7 @@ import { memo } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import type { AlbumArt } from "../types";
+import { getProxiedUrl } from "../utils/imageProxy";
 
 interface SortableAlbumItemProps {
   album: AlbumArt;
@@ -38,6 +39,7 @@ export const SortableAlbumItem = memo(
         <div
           {...attributes}
           {...listeners}
+          aria-label={`Reorder ${album.album} by ${album.artist}`}
           className="cursor-grab active:cursor-grabbing p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-gray-50 dark:bg-gray-700/50 rounded-lg"
         >
           <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
@@ -46,7 +48,7 @@ export const SortableAlbumItem = memo(
         </div>
 
         <img
-          src={album.localUrl || album.url}
+          src={album.localUrl || getProxiedUrl(album.url, "thumb")}
           className="w-10 h-10 rounded-lg object-cover flex-shrink-0 shadow-md ring-1 ring-black/5"
           alt=""
         />
@@ -61,8 +63,10 @@ export const SortableAlbumItem = memo(
         </div>
 
         <button
+          type="button"
+          aria-label={`Remove ${album.album} by ${album.artist}`}
           onClick={() => onRemove(album.id)}
-          className="text-gray-300 hover:text-red-500 p-1.5 transition-colors opacity-0 group-hover:opacity-100"
+          className="text-gray-300 hover:text-red-500 p-1.5 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
         >
           <svg
             width="14"

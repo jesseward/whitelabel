@@ -1,17 +1,21 @@
 import React, { useRef } from "react";
 import { useThemeStore } from "../store/useThemeStore";
 import { useTracklistStore } from "../store/useTracklistStore";
-import type { View } from "../types";
+import type { AppRoute } from "../types";
 
 interface HeaderProps {
-  view: View;
-  setView: (view: View) => void;
+  route: AppRoute;
+  onNavigateHome: () => void;
+  onOpenHelp: () => void;
+  onBack: () => void;
   onOpenSettings: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
-  view,
-  setView,
+  route,
+  onNavigateHome,
+  onOpenHelp,
+  onBack,
   onOpenSettings,
 }) => {
   const { theme, toggleTheme } = useThemeStore();
@@ -39,17 +43,24 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
+  const showBackButton =
+    route.kind === "help" ||
+    (route.kind === "mosaic" && route.step === "canvas");
+
   return (
     <header className="max-w-7xl mx-auto mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b-4 border-black dark:border-white pb-6">
       <div className="flex flex-col gap-2">
         <div
           className="flex items-center gap-3 cursor-pointer group w-fit"
-          onClick={() => setView("search")}
+          onClick={onNavigateHome}
           role="button"
           tabIndex={0}
           aria-label="Return to Search"
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") setView("search");
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onNavigateHome();
+            }
           }}
         >
           <div className="relative w-16 h-16 bg-black dark:bg-white rounded-full flex items-center justify-center animate-[spin_10s_linear_infinite] group-hover:animate-[spin_2s_linear_infinite]">
@@ -76,6 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
           accept=".txt"
         />
         <button
+          type="button"
           onClick={() => fileInputRef.current?.click()}
           className="p-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all shadow-sm group relative"
           title="Import Tracklist (.txt)"
@@ -102,7 +114,8 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <button
-          onClick={() => setView("help")}
+          type="button"
+          onClick={onOpenHelp}
           className="p-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all shadow-sm group"
           aria-label="Help"
         >
@@ -124,6 +137,7 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <button
+          type="button"
           onClick={onOpenSettings}
           className="p-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all shadow-sm group"
           aria-label="Settings"
@@ -152,6 +166,7 @@ export const Header: React.FC<HeaderProps> = ({
         </button>
 
         <button
+          type="button"
           onClick={toggleTheme}
           className="p-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800 transition-all shadow-sm"
           aria-label="Toggle Theme"
@@ -189,12 +204,13 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </button>
 
-        {(view === "generate" || view === "help") && (
+        {showBackButton && (
           <button
-            onClick={() => setView("search")}
+            type="button"
+            onClick={onBack}
             className="px-6 py-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-all font-bold shadow-sm"
           >
-            ← Back to Search
+            {route.kind === "help" ? "← Back" : "← Back to Search"}
           </button>
         )}
       </div>

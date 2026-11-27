@@ -4,7 +4,7 @@ export const Footer: React.FC = () => {
   return (
     <footer className="max-w-7xl mx-auto mt-20 pt-8 border-t border-gray-200 dark:border-gray-800 flex justify-center pb-8">
       <a
-        href="http://github.com/jesseward/whitelabel"
+        href="https://github.com/jesseward/whitelabel"
         target="_blank"
         rel="noopener noreferrer"
         className="flex items-center gap-2 text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors group"

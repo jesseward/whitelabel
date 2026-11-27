@@ -1,5 +1,5 @@
-import { useState, useCallback, memo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useCallback, useMemo, memo } from "react";
+import { motion, AnimatePresence, useMotionValue } from "framer-motion";
 import type { AlbumArt } from "../types";
 import { useCrateStore } from "../store/useCrateStore";
 import { getProxiedUrl } from "../utils/imageProxy";
@@ -8,6 +8,11 @@ interface AlbumGridProps {
   albums: AlbumArt[];
   onSelect: (album: AlbumArt) => void;
   isLoading: boolean;
+  hasSearched?: boolean;
+  hasActiveProviders?: boolean;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 const AlbumCard = memo(
@@ -23,7 +28,8 @@ const AlbumCard = memo(
     isSelected: boolean;
   }) => {
     const [hasError, setHasError] = useState(false);
-    const [rotate, setRotate] = useState({ x: 0, y: 0 });
+    const tiltX = useMotionValue(0);
+    const tiltY = useMotionValue(0);
 
     const thumbnailUrl = getProxiedUrl(album.url, "thumb");
 
@@ -35,13 +41,13 @@ const AlbumCard = memo(
       const y = e.clientY - rect.top;
       const centerX = rect.width / 2;
       const centerY = rect.height / 2;
-      const rotateX = (y - centerY) / 10;
-      const rotateY = (centerX - x) / 10;
-      setRotate({ x: rotateX, y: rotateY });
+      tiltX.set((y - centerY) / 10);
+      tiltY.set((centerX - x) / 10);
     };
 
     const handleMouseLeave = () => {
-      setRotate({ x: 0, y: 0 });
+      tiltX.set(0);
+      tiltY.set(0);
     };
 
     return (
@@ -51,8 +57,6 @@ const AlbumCard = memo(
         animate={{
           opacity: 1,
           y: 0,
-          rotateX: rotate.x,
-          rotateY: rotate.y,
           scale: isSelected ? 0.95 : 1,
         }}
         whileHover={!isSelected ? { scale: 1.05, zIndex: 10 } : {}}
@@ -64,7 +68,12 @@ const AlbumCard = memo(
             ? "ring-blue-500 opacity-75 shadow-inner"
             : "ring-gray-200 dark:ring-gray-800"
         }`}
-        style={{ perspective: "1000px", transformStyle: "preserve-3d" }}
+        style={{
+          perspective: "1000px",
+          transformStyle: "preserve-3d",
+          rotateX: tiltX,
+          rotateY: tiltY,
+        }}
         role="button"
         tabIndex={0}
         aria-pressed={isSelected}
@@ -182,9 +191,17 @@ export const AlbumGrid: React.FC<AlbumGridProps> = ({
   albums,
   onSelect,
   isLoading,
+  hasSearched = false,
+  hasActiveProviders = true,
+  hasMore,
+  isLoadingMore,
+  onLoadMore,
 }) => {
   const selectedAlbums = useCrateStore((state) => state.selectedAlbums);
-  const selectedIds = new Set(selectedAlbums.map((a) => a.id));
+  const selectedIds = useMemo(
+    () => new Set(selectedAlbums.map((a) => a.id)),
+    [selectedAlbums],
+  );
   const [brokenIds, setBrokenIds] = useState<Set<string>>(new Set());
   const markBroken = useCallback(
     (id: string) => setBrokenIds((prev) => new Set(prev).add(id)),
@@ -204,15 +221,36 @@ export const AlbumGrid: React.FC<AlbumGridProps> = ({
     );
   }
 
+  const visibleAlbums = albums.filter((album) => !brokenIds.has(album.id));
+
+  if (hasSearched && visibleAlbums.length === 0) {
+    return (
+      <div
+        role="status"
+        className="py-12 px-6 text-center rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50 space-y-2"
+      >
+        <p className="text-sm font-bold text-gray-700 dark:text-gray-200">
+          {hasActiveProviders
+            ? "No matching albums found."
+            : "No active search providers are enabled."}
+        </p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          {hasActiveProviders
+            ? 'Try fewer words, or filter explicitly with artist:"..." album:"...".'
+            : "Enable MusicBrainz or Apple iTunes above, or add API keys in Settings."}
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <motion.div
-      layout
-      className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
-    >
-      <AnimatePresence mode="popLayout">
-        {albums
-          .filter((album) => !brokenIds.has(album.id))
-          .map((album) => (
+    <>
+      <motion.div
+        layout
+        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
+      >
+        <AnimatePresence mode="popLayout">
+          {visibleAlbums.map((album) => (
             <AlbumCard
               key={album.id}
               album={album}
@@ -221,7 +259,21 @@ export const AlbumGrid: React.FC<AlbumGridProps> = ({
               isSelected={selectedIds.has(album.id)}
             />
           ))}
-      </AnimatePresence>
-    </motion.div>
+        </AnimatePresence>
+      </motion.div>
+
+      {hasMore && onLoadMore && (
+        <div className="mt-8 flex justify-center">
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={isLoadingMore}
+            className="px-6 py-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 hover:border-blue-500 dark:hover:border-blue-500 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLoadingMore ? "Loading More..." : "Load More Results"}
+          </button>
+        </div>
+      )}
+    </>
   );
 };

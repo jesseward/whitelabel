@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
-import { LastFmProvider } from "./lastfmProvider";
+import { LastFmProvider, mapLastFmAlbums } from "./lastfmProvider";
 import { useSettingsStore } from "../store/useSettingsStore";
 
 const jsonResponse = (body: unknown) => ({
@@ -65,5 +65,21 @@ describe("LastFmProvider", () => {
     await expect(
       new LastFmProvider().search({ query: "amber" }),
     ).rejects.toThrow("Invalid API key (10)");
+  });
+
+  it("guards non-numeric totalResults and missing album arrays", async () => {
+    (globalThis.fetch as Mock).mockResolvedValue(
+      jsonResponse({
+        results: {
+          "opensearch:totalResults": "not-a-number",
+          albummatches: { album: null },
+        },
+      }),
+    );
+
+    const result = await new LastFmProvider().search({ query: "amber" });
+    expect(result.totalResults).toBe(0);
+    expect(result.albums).toEqual([]);
+    expect(mapLastFmAlbums({})).toEqual([]);
   });
 });

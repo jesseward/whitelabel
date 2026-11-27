@@ -1,5 +1,8 @@
 import React, { useState } from "react";
-import { useSettingsStore } from "../store/useSettingsStore";
+import {
+  isProviderAvailable,
+  useSettingsStore,
+} from "../store/useSettingsStore";
 import { PROVIDER_LIST } from "../constants/providers";
 import { ProviderIcon } from "./ProviderIcon";
 
@@ -27,6 +30,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSearch }) => {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search albums"
             placeholder="Search or use artist: / album: filters..."
             className="flex-1 p-4 rounded-xl bg-white dark:bg-gray-900 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all shadow-sm"
           />
@@ -45,19 +49,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSearch }) => {
             Providers:
           </span>
           {providers.map((p) => {
-            const needsKey = p.requiresKey;
-            const apiKey =
-              p.id in apiKeys ? apiKeys[p.id as keyof typeof apiKeys] : "";
-            const hasKey =
-              !needsKey ||
-              (apiKey && apiKey.length > 0) ||
-              (p.id === "lastfm" && import.meta.env.VITE_LASTFM_API_KEY) ||
-              (p.id === "discogs" && import.meta.env.VITE_DISCOGS_TOKEN);
-            const isDisabled = needsKey && !hasKey;
+            const isDisabled = !isProviderAvailable(p.id, apiKeys);
+            const isPressed = enabledProviders[p.id] && !isDisabled;
 
             return (
               <button
                 key={p.id}
+                type="button"
+                aria-pressed={isPressed}
                 onClick={() => !isDisabled && toggleProvider(p.id)}
                 disabled={isDisabled}
                 title={
@@ -99,6 +98,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({ onSearch }) => {
 
         <div className="flex items-center gap-4">
           <button
+            type="button"
+            aria-expanded={showTips}
             onClick={() => setShowTips(!showTips)}
             className="text-xs text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors flex items-center gap-1"
           >

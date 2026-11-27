@@ -1,7 +1,16 @@
-import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  type Mock,
+} from "vitest";
 import {
   fetchImageBlobData,
   getProxiedUrl,
+  resetImageFetchThrottle,
   resetProxyHosts,
 } from "./imageProxy";
 
@@ -14,6 +23,11 @@ describe("fetchImageBlobData", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn());
     resetProxyHosts();
+    resetImageFetchThrottle();
+  });
+
+  afterEach(() => {
+    resetImageFetchThrottle();
   });
 
   it("uses the direct URL when it succeeds", async () => {

@@ -14,20 +14,13 @@ export abstract class BaseProvider implements SearchProvider {
   protected abstract baseUrl: string;
 
   /**
-   * Universal fetch wrapper with basic error handling and User-Agent
+   * Universal fetch wrapper with basic error handling
    */
   protected async fetchJson<T>(
     url: string,
     options: RequestInit = {},
   ): Promise<T> {
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        "User-Agent":
-          "WhiteLabelApp/1.0 (https://github.com/your-repo/whitelabel)",
-        ...options.headers,
-      },
-    });
+    const response = await fetch(url, options);
 
     if (!response.ok) {
       throw new Error(

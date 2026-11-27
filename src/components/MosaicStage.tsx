@@ -34,6 +34,7 @@ const AlbumImage = ({
 
   return (
     <KonvaImage
+      id={album.id}
       image={image}
       x={x}
       y={y}

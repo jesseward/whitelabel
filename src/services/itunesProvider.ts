@@ -1,67 +1,81 @@
 import type { AlbumArt, SearchResult, SearchParams } from "../types";
 import { BaseProvider } from "./baseProvider";
 
-interface ITunesResult {
-  collectionId: number;
-  artistName: string;
-  collectionName: string;
-  artworkUrl100: string;
+export interface ITunesResult {
+  collectionId?: number;
+  artistName?: string;
+  collectionName?: string;
+  artworkUrl100?: string;
 }
 
-interface ITunesSearchResponse {
-  resultCount: number;
-  results: ITunesResult[];
+export interface ITunesSearchResponse {
+  resultCount?: number;
+  results?: ITunesResult[];
 }
+
+export const mapITunesAlbums = (results: ITunesResult[]): AlbumArt[] => {
+  if (!Array.isArray(results)) return [];
+
+  const seenCollectionIds = new Set<number>();
+  const albums: AlbumArt[] = [];
+
+  for (const result of results) {
+    if (
+      result.collectionId === undefined ||
+      !result.artistName ||
+      !result.collectionName ||
+      seenCollectionIds.has(result.collectionId)
+    ) {
+      continue;
+    }
+    seenCollectionIds.add(result.collectionId);
+    albums.push({
+      id: `itunes-${result.collectionId}`,
+      url: result.artworkUrl100?.replace("100x100bb", "600x600bb") ?? "",
+      artist: result.artistName,
+      album: result.collectionName,
+      provider: "itunes",
+    });
+  }
+
+  return albums;
+};
 
 export class ITunesProvider extends BaseProvider {
   name = "itunes" as const;
-  rateLimit = { limit: 5, interval: 1000 };
+  // Apple limits unauthenticated Search API traffic to ~20 requests/minute.
+  rateLimit = { limit: 1, interval: 3000 };
   protected baseUrl = "https://itunes.apple.com/search";
 
   async search(params: SearchParams, page = 1): Promise<SearchResult> {
-    // iTunes API doesn't support pagination via 'page' parameter directly in the same way,
-    // but uses 'limit' and 'offset'. We'll approximate.
-    const limit = 30;
-    const offset = (page - 1) * limit;
+    // Apple's Search API ignores `offset`, so page > 1 would only repeat page 1.
+    if (page > 1) {
+      return { albums: [], totalResults: 0, page };
+    }
 
     const term =
-      params.artist && params.album
-        ? `${params.artist} ${params.album}`
-        : params.query;
+      [params.artist, params.album, params.freeText]
+        .filter(Boolean)
+        .join(" ") || params.query;
 
     const queryParams = new URLSearchParams({
-      term: term,
+      term,
       media: "music",
-      entity: "album",
-      limit: limit.toString(),
-      offset: offset.toString(),
-      // 'explicit' parameter could be added if we wanted to filter explicit content
+      // Query both albums and songs in one request: Apple's album index omits
+      // many releases that surface reliably via song collection metadata.
+      entity: "album,song",
+      limit: "50",
     });
 
-    const url = `${this.baseUrl}?${queryParams.toString()}`;
-
-    const data = await this.fetchJson<ITunesSearchResponse>(url);
-
-    const albums = data.results.map((result): AlbumArt => {
-      // Get higher resolution image by modifying the URL
-      // standard is 100x100 (artworkUrl100). We can try to get 600x600 or higher.
-      const highResUrl = result.artworkUrl100.replace("100x100bb", "600x600bb");
-
-      return {
-        id: `${this.name}-${result.collectionId}`,
-        url: highResUrl,
-        artist: result.artistName,
-        album: result.collectionName,
-        provider: this.name,
-      };
-    });
+    const data = await this.fetchJson<ITunesSearchResponse>(
+      `${this.baseUrl}?${queryParams.toString()}`,
+    );
+    const results = Array.isArray(data.results) ? data.results : [];
+    const albums = mapITunesAlbums(results);
 
     return {
       albums,
-      totalResults:
-        data.resultCount >= limit
-          ? (page + 1) * limit
-          : (page - 1) * limit + data.resultCount,
+      totalResults: albums.length,
       page,
     };
   }

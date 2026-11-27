@@ -48,7 +48,12 @@ const hostOf = (url: string): string => {
 };
 
 // Cap the request rate so a large crate doesn't hit hosts all at once.
-const throttleImageFetch = pThrottle({ limit: 8, interval: 1000 });
+let throttleImageFetch = pThrottle({ limit: 8, interval: 1000 });
+
+/** Test helper: reset the rate limiter so fake-timer tests don't leak delays. */
+export const resetImageFetchThrottle = (): void => {
+  throttleImageFetch = pThrottle({ limit: 8, interval: 1000 });
+};
 
 const fetchImage = async (requestUrl: string): Promise<Blob> => {
   const res = await fetch(requestUrl);
@@ -62,27 +67,33 @@ const fetchImage = async (requestUrl: string): Promise<Blob> => {
   return blob;
 };
 
+const fetchImageBlobUncached = async (
+  url: string,
+  size: ImageSize = "medium",
+): Promise<Blob> => {
+  const host = hostOf(url);
+  if (!proxyOnlyHosts.has(host)) {
+    try {
+      return await fetchImage(url);
+    } catch (error) {
+      // fetch rejects with TypeError for network/CORS failures.
+      if (!(error instanceof TypeError)) throw error;
+      proxyOnlyHosts.add(host);
+    }
+  }
+  return fetchImage(getProxiedUrl(url, size));
+};
+
 /**
  * Fetches an image as a Blob. Tries the original URL first (iTunes, Cover Art
  * Archive etc. usually send CORS headers) and falls back to the wsrv.nl proxy
  * when the direct request is blocked. HTTP errors do not trigger the fallback.
  * Direct fetches return the source resolution regardless of `size`.
  */
-export const fetchImageBlobData = throttleImageFetch(
-  async (url: string, size: ImageSize = "medium"): Promise<Blob> => {
-    const host = hostOf(url);
-    if (!proxyOnlyHosts.has(host)) {
-      try {
-        return await fetchImage(url);
-      } catch (error) {
-        // fetch rejects with TypeError for network/CORS failures.
-        if (!(error instanceof TypeError)) throw error;
-        proxyOnlyHosts.add(host);
-      }
-    }
-    return fetchImage(getProxiedUrl(url, size));
-  },
-);
+export const fetchImageBlobData = (
+  url: string,
+  size: ImageSize = "medium",
+): Promise<Blob> => throttleImageFetch(fetchImageBlobUncached)(url, size);
 
 /** True when images from this URL's host can only be loaded via the proxy. */
 export const needsProxy = (url: string): boolean =>

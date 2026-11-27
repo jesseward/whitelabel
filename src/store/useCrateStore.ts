@@ -8,12 +8,28 @@ interface CrateState {
   isHydrated: boolean;
   addAlbum: (album: AlbumArt) => Promise<void>;
   addAlbums: (albums: AlbumArt[]) => Promise<void>;
+  replaceCrate: (albums: AlbumArt[]) => Promise<void>;
   removeAlbum: (albumId: string) => void;
   reorderAlbums: (startIndex: number, endIndex: number) => void;
   shuffleAlbums: () => void;
   clearCrate: () => void;
   hydrate: () => Promise<void>;
 }
+
+const dedupeAlbums = (
+  albums: AlbumArt[],
+  existingIds: Set<string> = new Set(),
+): AlbumArt[] => {
+  const seen = new Set(existingIds);
+  const result: AlbumArt[] = [];
+  for (const album of albums) {
+    if (!seen.has(album.id)) {
+      seen.add(album.id);
+      result.push(album);
+    }
+  }
+  return result;
+};
 
 const fetchImageBlob = async (url: string): Promise<string | null> => {
   try {
@@ -55,6 +71,11 @@ const cacheAlbumBlobs = async (
 // Dev StrictMode (and any re-mount) calls hydrate twice; share one run.
 let hydrating: Promise<void> | null = null;
 
+/** Test helper: reset cached hydration promise between tests. */
+export const resetHydrationForTest = (): void => {
+  hydrating = null;
+};
+
 export const useCrateStore = create<CrateState>((set, getStore) => ({
   selectedAlbums: [],
   isHydrated: false,
@@ -69,6 +90,7 @@ export const useCrateStore = create<CrateState>((set, getStore) => ({
         await cacheAlbumBlobs(savedAlbums, set, getStore);
       } catch (error) {
         console.error("Hydration failed:", error);
+        hydrating = null;
         set({ isHydrated: true });
       }
     })();
@@ -79,9 +101,8 @@ export const useCrateStore = create<CrateState>((set, getStore) => ({
 
   addAlbums: async (albums) => {
     const { selectedAlbums } = getStore();
-    const uniqueNewAlbums = albums.filter(
-      (newAlbum) => !selectedAlbums.some((a) => a.id === newAlbum.id),
-    );
+    const existingIds = new Set(selectedAlbums.map((a) => a.id));
+    const uniqueNewAlbums = dedupeAlbums(albums, existingIds);
     if (uniqueNewAlbums.length === 0) return;
 
     const newAlbums = [...selectedAlbums, ...uniqueNewAlbums];
@@ -89,6 +110,19 @@ export const useCrateStore = create<CrateState>((set, getStore) => ({
     CrateStorageService.save(newAlbums).catch(console.error);
 
     await cacheAlbumBlobs(uniqueNewAlbums, set, getStore);
+  },
+
+  replaceCrate: async (albums) => {
+    const { selectedAlbums } = getStore();
+    selectedAlbums.forEach((a) => {
+      if (a.localUrl) URL.revokeObjectURL(a.localUrl);
+    });
+
+    const uniqueAlbums = dedupeAlbums(albums);
+    set({ selectedAlbums: uniqueAlbums });
+    CrateStorageService.save(uniqueAlbums).catch(console.error);
+
+    await cacheAlbumBlobs(uniqueAlbums, set, getStore);
   },
 
   removeAlbum: (albumId) => {

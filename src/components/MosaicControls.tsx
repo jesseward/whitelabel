@@ -13,6 +13,8 @@ interface MosaicControlsProps {
   setFormat: (format: "png" | "jpeg") => void;
   onExport: () => void;
   disabled?: boolean;
+  isExporting?: boolean;
+  exportWarning?: string | null;
 }
 
 export const MosaicControls: React.FC<MosaicControlsProps> = ({
@@ -28,6 +30,8 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
   setFormat,
   onExport,
   disabled,
+  isExporting,
+  exportWarning,
 }) => {
   const colors = [
     "#0a0a0a",
@@ -46,7 +50,10 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
     <div className="p-6">
       <div className="space-y-6">
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between">
+          <label
+            htmlFor="mosaic-bg-picker"
+            className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between"
+          >
             Background
             <span className="text-gray-900 dark:text-white uppercase">
               {bgColor}
@@ -56,8 +63,10 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
             {colors.map((c) => (
               <button
                 key={c}
+                type="button"
                 onClick={() => setBgColor(c)}
                 disabled={disabled}
+                aria-pressed={bgColor === c}
                 aria-label={`Set background color to ${c}`}
                 className={`w-full aspect-square rounded-lg border transition-all ${
                   bgColor === c
@@ -69,6 +78,7 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
             ))}
             <div className="relative col-span-5 mt-2">
               <input
+                id="mosaic-bg-picker"
                 type="color"
                 value={bgColor}
                 onChange={(e) => setBgColor(e.target.value)}
@@ -84,11 +94,15 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between">
+          <label
+            htmlFor="mosaic-columns"
+            className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between"
+          >
             Columns
             <span className="text-gray-900 dark:text-white">{columns}</span>
           </label>
           <input
+            id="mosaic-columns"
             type="range"
             min="1"
             max="10"
@@ -101,11 +115,15 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between">
+          <label
+            htmlFor="mosaic-gap"
+            className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between"
+          >
             Gap
             <span className="text-gray-900 dark:text-white">{gap}px</span>
           </label>
           <input
+            id="mosaic-gap"
             type="range"
             min="0"
             max="50"
@@ -118,11 +136,15 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
         </div>
 
         <div className="space-y-2">
-          <label className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between">
+          <label
+            htmlFor="mosaic-padding"
+            className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between"
+          >
             Padding
             <span className="text-gray-900 dark:text-white">{padding}px</span>
           </label>
           <input
+            id="mosaic-padding"
             type="range"
             min="0"
             max="100"
@@ -142,12 +164,16 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
 
         <div className="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
           <button
+            type="button"
+            aria-pressed={format === "png"}
             onClick={() => setFormat("png")}
             className={`flex-1 py-2 text-xs font-black rounded-lg transition-all ${format === "png" ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm" : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"}`}
           >
             PNG
           </button>
           <button
+            type="button"
+            aria-pressed={format === "jpeg"}
             onClick={() => setFormat("jpeg")}
             className={`flex-1 py-2 text-xs font-black rounded-lg transition-all ${format === "jpeg" ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm" : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"}`}
           >
@@ -156,8 +182,10 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
         </div>
 
         <button
+          type="button"
           onClick={onExport}
-          className="w-full py-4 bg-gray-900 dark:bg-white text-white dark:text-black font-black rounded-xl hover:bg-black dark:hover:bg-gray-100 transition-all flex items-center justify-center gap-3 shadow-lg active:scale-[0.98] mt-4"
+          disabled={disabled || isExporting}
+          className="w-full py-4 bg-gray-900 dark:bg-white text-white dark:text-black font-black rounded-xl hover:bg-black dark:hover:bg-gray-100 transition-all flex items-center justify-center gap-3 shadow-lg active:scale-[0.98] mt-4 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <svg
             width="20"
@@ -173,8 +201,17 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
               d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
             />
           </svg>
-          DOWNLOAD
+          {isExporting ? "EXPORTING..." : "DOWNLOAD"}
         </button>
+
+        {exportWarning && (
+          <p
+            role="status"
+            className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg px-3 py-2"
+          >
+            {exportWarning}
+          </p>
+        )}
       </div>
     </div>
   );
