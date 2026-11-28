@@ -64,33 +64,54 @@ export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({ albums }) => {
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 w-full max-w-7xl items-start">
-      <div className="flex-1 flex flex-col items-center gap-6 w-full">
+      <div className="flex-1 flex flex-col items-center gap-4 w-full">
         <div
           ref={stageContainerRef}
-          className="bg-white dark:bg-gray-900 p-4 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-800 w-full overflow-hidden flex justify-center relative"
+          className="zine-halftone border-[2.5px] border-[var(--ink)] zine-shadow p-4 md:p-6 w-full flex flex-col items-center gap-4 overflow-hidden relative"
         >
-          <MosaicStage
-            stageRef={stageRef}
-            albums={albums}
-            columns={columns}
-            gap={gap}
-            padding={padding}
-            bgColor={bgColor}
-            stageSize={stageSize}
-            isHidden={!!enhancedImage}
-          />
+          <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-[var(--paper-raised)] border-2 border-[var(--ink)] px-3 py-1.5 font-['JetBrains_Mono'] text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]">
+            <span>
+              MASTERING_DECK // {columns}×
+              {Math.max(1, Math.ceil(albums.length / columns))} GRID
+            </span>
+            <span>
+              {albums.length} SLEEVES · {format.toUpperCase()}
+            </span>
+          </div>
+
+          <div
+            className={
+              enhancedImage
+                ? "hidden"
+                : "border-2 border-[var(--ink)] bg-[var(--paper-sunk)]"
+            }
+          >
+            <MosaicStage
+              stageRef={stageRef}
+              albums={albums}
+              columns={columns}
+              gap={gap}
+              padding={padding}
+              bgColor={bgColor}
+              stageSize={stageSize}
+              isHidden={!!enhancedImage}
+            />
+          </div>
 
           {enhancedImage && (
-            <div className="relative group animate-in zoom-in-95 duration-500">
+            <div className="relative group">
               <img
                 src={enhancedImage}
                 alt="AI Enhanced"
-                className="rounded-lg shadow-2xl max-w-full"
+                className="border-2 border-[var(--ink)] max-w-full"
               />
+              <span className="absolute top-3 left-3 bg-[var(--riso-yellow)] text-[#111110] border-2 border-[var(--ink)] font-['Anton'] px-2.5 py-0.5 text-xs uppercase rotate-[-3deg] zine-shadow-sm">
+                AI FX APPLIED
+              </span>
               <button
                 type="button"
                 onClick={() => setEnhancedImage(null)}
-                className="absolute top-4 right-4 bg-black/50 hover:bg-black text-white px-3 py-1 rounded-full text-xs font-bold backdrop-blur-md transition-all opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                className="absolute top-3 right-3 bg-[var(--paper-raised)] border-2 border-[var(--ink)] px-3 py-1 font-['JetBrains_Mono'] text-xs font-extrabold uppercase text-[var(--ink)] hover:bg-[var(--paper)] zine-shadow-sm zine-press cursor-pointer"
               >
                 Reset AI
               </button>
@@ -99,9 +120,11 @@ export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({ albums }) => {
         </div>
 
         {enhancedImage && (
-          <div className="bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 p-4 rounded-xl text-center w-full">
-            <p className="text-sm font-bold">✨ AI Enhancement Applied</p>
-            <p className="text-xs">
+          <div className="bg-[var(--riso-yellow)] text-[#111110] border-2 border-[var(--ink)] p-3 font-['JetBrains_Mono'] text-xs font-bold w-full text-center">
+            <p className="font-extrabold uppercase tracking-wider">
+              AI Enhancement Applied
+            </p>
+            <p className="mt-1">
               Your image has been reimagined by Nano Banana. You can still
               adjust export settings below.
             </p>
@@ -110,21 +133,21 @@ export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({ albums }) => {
       </div>
 
       <div className="w-full lg:w-80 flex flex-col gap-6">
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm overflow-hidden">
+        <div className="bg-[var(--paper-raised)] border-[2.5px] border-[var(--ink)] zine-shadow overflow-hidden">
           <div
             role="tablist"
             aria-label="Canvas editor panels"
-            className="flex border-b border-gray-100 dark:border-gray-800"
+            className="flex border-b-2 border-[var(--ink)]"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === "settings"}
               onClick={() => setActiveTab("settings")}
-              className={`flex-1 py-4 text-xs font-black tracking-widest uppercase transition-colors ${
+              className={`flex-1 py-3.5 font-['JetBrains_Mono'] text-xs font-extrabold tracking-widest uppercase border-r-2 border-[var(--ink)] transition-colors cursor-pointer ${
                 activeTab === "settings"
-                  ? "bg-gray-50 dark:bg-gray-800/50 text-blue-600 dark:text-blue-400 border-b-2 border-blue-500"
-                  : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "bg-[var(--paper-sunk)] text-[var(--ink)] hover:bg-[var(--paper)]"
               }`}
             >
               Canvas Settings
@@ -134,10 +157,10 @@ export const MosaicCanvas: React.FC<MosaicCanvasProps> = ({ albums }) => {
               role="tab"
               aria-selected={activeTab === "ai"}
               onClick={() => setActiveTab("ai")}
-              className={`flex-1 py-4 text-xs font-black tracking-widest uppercase transition-colors ${
+              className={`flex-1 py-3.5 font-['JetBrains_Mono'] text-xs font-extrabold tracking-widest uppercase transition-colors cursor-pointer ${
                 activeTab === "ai"
-                  ? "bg-indigo-50 dark:bg-indigo-900/10 text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-500"
-                  : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800/50"
+                  ? "bg-[var(--ink)] text-[var(--paper)]"
+                  : "bg-[var(--paper-sunk)] text-[var(--ink)] hover:bg-[var(--paper)]"
               }`}
             >
               AI Lab

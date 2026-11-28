@@ -32,18 +32,18 @@ export const SettingsDialog = ({ isOpen, onClose }: SettingsDialogProps) => {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-dialog-title"
-        className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-gray-200 dark:border-gray-800"
+        className="bg-[var(--paper-raised)] border-[3px] border-[var(--ink)] shadow-[6px_6px_0_0_var(--ink)] w-full max-w-lg overflow-hidden text-[var(--ink)]"
       >
-        <div className="p-6 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center">
+        <div className="p-6 border-b-[2.5px] border-[var(--ink)] flex justify-between items-center">
           <h2
             id="settings-dialog-title"
-            className="text-2xl font-bold dark:text-white"
+            className="font-['Anton'] text-3xl uppercase tracking-wide text-[var(--ink)] leading-none"
           >
             Settings
           </h2>
@@ -51,19 +51,20 @@ export const SettingsDialog = ({ isOpen, onClose }: SettingsDialogProps) => {
             type="button"
             aria-label="Close settings"
             onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+            className="w-9 h-9 flex items-center justify-center border-2 border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--paper-sunk)] text-[var(--ink)] zine-shadow-sm zine-press cursor-pointer"
           >
             <svg
-              width="24"
-              height="24"
+              width="18"
+              height="18"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                strokeWidth="2"
+                strokeWidth="2.5"
                 d="M6 18L18 6M6 6l12 12"
               />
             </svg>
@@ -73,17 +74,17 @@ export const SettingsDialog = ({ isOpen, onClose }: SettingsDialogProps) => {
         <div
           role="tablist"
           aria-label="Settings sections"
-          className="flex border-b border-gray-200 dark:border-gray-800"
+          className="flex border-b-[2.5px] border-[var(--ink)]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "providers"}
             onClick={() => setActiveTab("providers")}
-            className={`flex-1 py-3 px-4 font-medium transition-colors ${
+            className={`flex-1 py-3 px-4 font-['JetBrains_Mono'] text-xs font-extrabold uppercase tracking-wider transition-colors border-r-2 border-[var(--ink)] cursor-pointer ${
               activeTab === "providers"
-                ? "text-blue-500 border-b-2 border-blue-500 bg-blue-50/50 dark:bg-blue-900/10"
-                : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "bg-[var(--paper-sunk)] text-[var(--ink)] hover:bg-[var(--paper)]"
             }`}
           >
             Data Providers
@@ -93,42 +94,41 @@ export const SettingsDialog = ({ isOpen, onClose }: SettingsDialogProps) => {
             role="tab"
             aria-selected={activeTab === "keys"}
             onClick={() => setActiveTab("keys")}
-            className={`flex-1 py-3 px-4 font-medium transition-colors ${
+            className={`flex-1 py-3 px-4 font-['JetBrains_Mono'] text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer ${
               activeTab === "keys"
-                ? "text-blue-500 border-b-2 border-blue-500 bg-blue-50/50 dark:bg-blue-900/10"
-                : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "bg-[var(--paper-sunk)] text-[var(--ink)] hover:bg-[var(--paper)]"
             }`}
           >
             API Keys
           </button>
         </div>
 
-        <div className="p-6 max-h-[60vh] overflow-y-auto">
+        <div className="p-6 max-h-[60vh] overflow-y-auto zine-scrollbar">
           {activeTab === "providers" && (
-            <div className="space-y-4">
-              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+            <div className="space-y-3">
+              <p className="text-sm text-[var(--ink-muted)] mb-4">
                 Toggle which services you want to search for album art.
               </p>
 
               {PROVIDER_LIST.map((provider) => {
                 const enabled = enabledProviders[provider.id];
                 const isDisabled = !isProviderAvailable(provider.id, apiKeys);
+                const isChecked = enabled && !isDisabled;
 
                 return (
                   <div
                     key={provider.id}
-                    className={`flex items-center justify-between p-3 rounded-lg border transition-all ${
-                      isDisabled
-                        ? "bg-gray-100 dark:bg-gray-800/30 border-gray-200 dark:border-gray-800 opacity-75"
-                        : "bg-gray-50 dark:bg-gray-800/50 border-gray-100 dark:border-gray-800"
+                    className={`flex items-center justify-between border-2 border-[var(--ink)] bg-[var(--paper)] p-3 ${
+                      isDisabled ? "opacity-75" : ""
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <span className="capitalize font-medium dark:text-gray-200">
+                      <span className="capitalize font-['JetBrains_Mono'] text-sm font-bold text-[var(--ink)]">
                         {provider.name}
                       </span>
                       {isDisabled && (
-                        <span className="text-[10px] font-bold text-red-500 bg-red-100 dark:bg-red-500/20 px-2 py-0.5 rounded-full border border-red-200 dark:border-red-900">
+                        <span className="bg-[var(--riso-red)] text-white border border-[var(--ink)] px-2 py-0.5 font-['JetBrains_Mono'] text-[10px] font-bold uppercase">
                           Key Required
                         </span>
                       )}
@@ -140,13 +140,27 @@ export const SettingsDialog = ({ isOpen, onClose }: SettingsDialogProps) => {
                         type="checkbox"
                         aria-label={`Enable ${provider.name}`}
                         className="sr-only peer"
-                        checked={enabled && !isDisabled}
+                        checked={isChecked}
                         disabled={isDisabled}
                         onChange={() => toggleProvider(provider.id)}
                       />
                       <div
-                        className={`w-11 h-6 rounded-full peer peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600 ${isDisabled ? "bg-gray-200 dark:bg-gray-800" : "bg-gray-200"}`}
-                      ></div>
+                        className={`w-12 h-6 border-2 border-[var(--ink)] relative transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--ink)] ${
+                          isDisabled
+                            ? "bg-[var(--paper-sunk)]"
+                            : isChecked
+                              ? "bg-[var(--riso-yellow)]"
+                              : "bg-[var(--paper-sunk)]"
+                        }`}
+                      >
+                        <span
+                          className={`absolute top-0.5 left-0.5 w-4 h-4 border-2 border-[var(--ink)] transition-transform ${
+                            isChecked
+                              ? "translate-x-6 bg-[var(--riso-red)]"
+                              : "translate-x-0 bg-[var(--paper-raised)]"
+                          }`}
+                        />
+                      </div>
                     </label>
                   </div>
                 );
@@ -156,10 +170,10 @@ export const SettingsDialog = ({ isOpen, onClose }: SettingsDialogProps) => {
 
           {activeTab === "keys" && (
             <div className="space-y-6">
-              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">
+              <p className="text-sm text-[var(--ink-muted)] mb-4">
                 Add your own API keys to enable these services. Keys are saved
-                in your browser's local storage until you clear site data, and
-                are only sent to the matching provider.
+                in your browser&apos;s local storage until you clear site data,
+                and are only sent to the matching provider.
               </p>
 
               {API_KEY_SERVICES.map((svc) => {
@@ -168,7 +182,7 @@ export const SettingsDialog = ({ isOpen, onClose }: SettingsDialogProps) => {
                   <div key={svc.id} className="space-y-2">
                     <label
                       htmlFor={inputId}
-                      className="block text-sm font-medium dark:text-gray-300"
+                      className="block font-['JetBrains_Mono'] text-xs font-extrabold uppercase tracking-wider text-[var(--ink)]"
                     >
                       {svc.label}
                     </label>
@@ -182,15 +196,15 @@ export const SettingsDialog = ({ isOpen, onClose }: SettingsDialogProps) => {
                           ? `Using ${svc.envVarName} from .env`
                           : svc.placeholder
                       }
-                      className="w-full p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 dark:text-white focus:ring-2 focus:ring-blue-500 outline-none transition-shadow"
+                      className="w-full border-2 border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] font-['JetBrains_Mono'] text-sm p-3 focus:outline-none focus:bg-[var(--paper-raised)] zine-shadow-sm"
                     />
-                    <p className="text-xs text-gray-400">
+                    <p className="text-xs text-[var(--ink-muted)]">
                       {svc.description}{" "}
                       <a
                         href={svc.docsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-blue-500 hover:underline"
+                        className="text-[var(--riso-red)] font-bold underline"
                       >
                         {svc.docsLinkText}
                       </a>
@@ -202,11 +216,11 @@ export const SettingsDialog = ({ isOpen, onClose }: SettingsDialogProps) => {
           )}
         </div>
 
-        <div className="p-6 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 flex justify-end">
+        <div className="p-6 border-t-[2.5px] border-[var(--ink)] bg-[var(--paper-sunk)] flex justify-end">
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition-colors shadow-sm"
+            className="bg-[var(--riso-red)] hover:bg-[var(--riso-red-hover)] text-white border-2 border-[var(--ink)] zine-shadow-sm zine-press font-['JetBrains_Mono'] font-extrabold uppercase px-6 py-2 text-xs tracking-wider cursor-pointer"
           >
             Done
           </button>

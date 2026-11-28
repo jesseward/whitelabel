@@ -157,4 +157,28 @@ describe("App", () => {
       expect(SearchService.searchAll).toHaveBeenCalledTimes(2),
     );
   });
+
+  it("populates the search bar and triggers search from quick-dig chips", async () => {
+    (SearchService.searchAll as Mock).mockResolvedValue({
+      albums: [],
+      page: 1,
+      hasMore: false,
+      errors: [],
+    });
+
+    renderApp();
+
+    fireEvent.click(screen.getByRole("button", { name: "A Tribe Called Quest" }));
+
+    await waitFor(() =>
+      expect(SearchService.searchAll).toHaveBeenCalledWith(
+        "A Tribe Called Quest",
+        1,
+        expect.any(Object),
+      ),
+    );
+    expect(screen.getByLabelText("Search albums")).toHaveValue(
+      "A Tribe Called Quest",
+    );
+  });
 });

@@ -1,6 +1,5 @@
 import { useState, useCallback, useMemo, memo } from "react";
-import { motion, AnimatePresence, useMotionValue } from "framer-motion";
-import type { AlbumArt } from "../types";
+import type { AlbumArt, Provider } from "../types";
 import { useCrateStore } from "../store/useCrateStore";
 import { getProxiedUrl } from "../utils/imageProxy";
 
@@ -13,67 +12,65 @@ interface AlbumGridProps {
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
+  onQuickSearch?: (query: string) => void;
 }
+
+const PROVIDER_BADGE: Record<Provider, string> = {
+  itunes: "ITUNES",
+  musicbrainz: "MBZ",
+  discogs: "DCG",
+  lastfm: "LFM",
+};
+
+const QUICK_DIG_CHIPS = [
+  "A Tribe Called Quest",
+  "Aphex Twin",
+  "Boards of Canada",
+  "MF DOOM",
+  "DJ Shadow",
+  "Portishead",
+];
+
+const WELCOME_STEPS = [
+  {
+    code: "01 // DIG RELEASES",
+    copy: "Query iTunes, MusicBrainz, Discogs, or Last.fm.",
+  },
+  {
+    code: "02 // STACK YOUR CRATE",
+    copy: "Click sleeves to stamp them into your working crate.",
+  },
+  {
+    code: "03 // PRESS COVER OR TAPE",
+    copy: "Print a hi-res collage grid or cassette J-card.",
+  },
+];
 
 const AlbumCard = memo(
   ({
     album,
+    index,
     onSelect,
     onBroken,
     isSelected,
   }: {
     album: AlbumArt;
+    index: number;
     onSelect: (album: AlbumArt) => void;
     onBroken: (albumId: string) => void;
     isSelected: boolean;
   }) => {
     const [hasError, setHasError] = useState(false);
-    const tiltX = useMotionValue(0);
-    const tiltY = useMotionValue(0);
-
     const thumbnailUrl = getProxiedUrl(album.url, "thumb");
 
-    const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-      if (isSelected) return;
-      const card = e.currentTarget;
-      const rect = card.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      const centerX = rect.width / 2;
-      const centerY = rect.height / 2;
-      tiltX.set((y - centerY) / 10);
-      tiltY.set((centerX - x) / 10);
-    };
-
-    const handleMouseLeave = () => {
-      tiltX.set(0);
-      tiltY.set(0);
-    };
+    const stampTone =
+      index % 2 === 0
+        ? "bg-[var(--riso-yellow)] text-[#111110]"
+        : "bg-[var(--riso-red)] text-white";
 
     return (
-      <motion.div
-        layout
-        initial={{ opacity: 0, y: 20 }}
-        animate={{
-          opacity: 1,
-          y: 0,
-          scale: isSelected ? 0.95 : 1,
-        }}
-        whileHover={!isSelected ? { scale: 1.05, zIndex: 10 } : {}}
-        whileTap={!isSelected ? { scale: 0.98 } : {}}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        className={`group relative cursor-pointer overflow-hidden rounded-xl bg-white dark:bg-gray-800 transition-shadow duration-300 shadow-sm hover:shadow-2xl ring-1 ${
-          isSelected
-            ? "ring-blue-500 opacity-75 shadow-inner"
-            : "ring-gray-200 dark:ring-gray-800"
-        }`}
-        style={{
-          perspective: "1000px",
-          transformStyle: "preserve-3d",
-          rotateX: tiltX,
-          rotateY: tiltY,
-        }}
+      <div
+        className="border-[2.5px] border-[var(--ink)] bg-[var(--paper-raised)] zine-shadow-sm relative cursor-pointer flex flex-col hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_var(--ink)] transition-transform duration-150"
         role="button"
         tabIndex={0}
         aria-pressed={isSelected}
@@ -86,103 +83,65 @@ const AlbumCard = memo(
         }}
         onClick={() => !isSelected && onSelect(album)}
       >
-        {hasError ? (
-          <div className="aspect-square w-full bg-gray-100 dark:bg-gray-800/50 flex flex-col items-center justify-center p-4 text-center border-b border-gray-200 dark:border-gray-700">
-            <svg
-              className="w-8 h-8 text-gray-400 mb-2"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2"
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-              No Artwork
-            </span>
-          </div>
-        ) : (
-          <img
-            src={thumbnailUrl}
-            alt={`${album.artist} - ${album.album}`}
-            className={`aspect-square w-full object-cover transition-all duration-500 ${isSelected ? "grayscale-[0.5] blur-[1px]" : ""}`}
-            loading="lazy"
-            onError={() => {
-              // Cover Art Archive 404s are definitive and common, so drop
-              // those tiles. Other providers keep a "No Artwork" placeholder
-              // since a failure there may be transient.
-              if (album.provider === "musicbrainz") onBroken(album.id);
-              else setHasError(true);
-            }}
-          />
+        {isSelected && (
+          <span
+            className={`absolute top-2.5 -right-2 rotate-[12deg] border-2 border-[var(--ink)] px-2 py-0.5 font-['Anton'] tracking-wider text-xs uppercase zine-shadow-sm z-10 pointer-events-none ${stampTone}`}
+          >
+            IN CRATE!
+          </span>
         )}
 
-        <AnimatePresence>
-          {isSelected && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.5 }}
-              className="absolute inset-0 flex items-center justify-center bg-blue-600/20 backdrop-blur-[1px]"
-            >
-              <div className="bg-blue-600 text-white p-2 rounded-full shadow-lg">
-                <svg
-                  width="24"
-                  height="24"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="4"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-            </motion.div>
+        <div className="relative aspect-square w-full border-b-2 border-[var(--ink)] bg-[var(--paper-sunk)] overflow-hidden">
+          {hasError ? (
+            <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center">
+              <svg
+                className="w-8 h-8 text-[var(--ink-muted)] mb-2"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth="2"
+                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+              <span className="font-['JetBrains_Mono'] text-[10px] font-bold text-[var(--ink-muted)] uppercase tracking-wider">
+                No Artwork
+              </span>
+            </div>
+          ) : (
+            <img
+              src={thumbnailUrl}
+              alt={`${album.artist} - ${album.album}`}
+              className="w-full h-full object-cover"
+              loading="lazy"
+              onError={() => {
+                // Cover Art Archive 404s are definitive and common, so drop
+                // those tiles. Other providers keep a "No Artwork" placeholder
+                // since a failure there may be transient.
+                if (album.provider === "musicbrainz") onBroken(album.id);
+                else setHasError(true);
+              }}
+            />
           )}
-        </AnimatePresence>
+        </div>
 
-        <div
-          className={`absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/95 via-black/40 to-transparent p-4 transition-opacity duration-300 ${isSelected ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
-        >
-          <p className="font-bold text-sm text-white truncate leading-tight">
+        <div className="p-2.5 flex-1 flex flex-col justify-between gap-1.5 bg-[var(--paper-raised)]">
+          <p className="font-extrabold text-xs uppercase leading-tight line-clamp-1 text-[var(--ink)]">
             {album.album}
           </p>
-          <p className="text-xs text-gray-300 truncate mt-0.5">
-            {album.artist}
-          </p>
-          <div className="flex justify-between items-center mt-2">
-            <span className="text-[9px] text-blue-400 font-black uppercase tracking-widest bg-blue-400/10 px-1.5 py-0.5 rounded">
-              {album.provider}
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-['JetBrains_Mono'] text-[11px] text-[var(--ink-muted)] truncate">
+              {album.artist}
+            </p>
+            <span className="font-['JetBrains_Mono'] text-[9px] font-bold px-1 border border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] shrink-0">
+              {PROVIDER_BADGE[album.provider]}
             </span>
-            {!isSelected && (
-              <span className="bg-white/20 text-white p-1 rounded-full backdrop-blur-md">
-                <svg
-                  width="10"
-                  height="10"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="3"
-                    d="M12 4v16m8-8H4"
-                  />
-                </svg>
-              </span>
-            )}
           </div>
         </div>
-      </motion.div>
+      </div>
     );
   },
 );
@@ -196,6 +155,7 @@ export const AlbumGrid: React.FC<AlbumGridProps> = ({
   hasMore,
   isLoadingMore,
   onLoadMore,
+  onQuickSearch,
 }) => {
   const selectedAlbums = useCrateStore((state) => state.selectedAlbums);
   const selectedIds = useMemo(
@@ -210,11 +170,11 @@ export const AlbumGrid: React.FC<AlbumGridProps> = ({
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">
-        {[...Array(10)].map((_, i) => (
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-5">
+        {[...Array(8)].map((_, i) => (
           <div
             key={i}
-            className="aspect-square w-full rounded-xl bg-gray-100 dark:bg-gray-900 animate-pulse border border-gray-200 dark:border-gray-800"
+            className="aspect-square w-full border-2 border-[var(--ink)] bg-[var(--paper-sunk)] animate-pulse"
           />
         ))}
       </div>
@@ -223,18 +183,67 @@ export const AlbumGrid: React.FC<AlbumGridProps> = ({
 
   const visibleAlbums = albums.filter((album) => !brokenIds.has(album.id));
 
+  if (!hasSearched && visibleAlbums.length === 0) {
+    return (
+      <div className="border-[2.5px] border-[var(--ink)] bg-[var(--paper-raised)] zine-shadow p-6 md:p-8 space-y-6">
+        <div className="space-y-1">
+          <p className="font-['JetBrains_Mono'] text-[11px] font-bold uppercase tracking-widest text-[var(--riso-red)]">
+            // ISSUE_01 // ARCHIVE_SEARCH
+          </p>
+          <h2 className="font-['Anton'] text-3xl uppercase tracking-wide text-[var(--ink)]">
+            START DIGGING THE CRATES
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {WELCOME_STEPS.map((step) => (
+            <div
+              key={step.code}
+              className="border-2 border-[var(--ink)] bg-[var(--paper)] p-3.5 space-y-1"
+            >
+              <p className="font-['JetBrains_Mono'] text-xs font-extrabold uppercase tracking-wider text-[var(--ink)]">
+                {step.code}
+              </p>
+              <p className="font-['JetBrains_Mono'] text-xs text-[var(--ink-muted)]">
+                {step.copy}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-2.5">
+          <p className="font-['JetBrains_Mono'] text-[11px] font-extrabold uppercase tracking-widest text-[var(--ink-muted)]">
+            Quick-Dig Stamps:
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            {QUICK_DIG_CHIPS.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => onQuickSearch?.(chip)}
+                className="border-2 border-[var(--ink)] bg-[var(--riso-yellow)] text-[#111110] font-['JetBrains_Mono'] text-xs font-bold px-3 py-1.5 zine-shadow-sm zine-press cursor-pointer"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (hasSearched && visibleAlbums.length === 0) {
     return (
       <div
         role="status"
-        className="py-12 px-6 text-center rounded-2xl border-2 border-dashed border-gray-200 dark:border-gray-800 bg-white/50 dark:bg-gray-900/50 space-y-2"
+        className="border-[2.5px] border-dashed border-[var(--ink)] bg-[var(--paper-raised)] p-10 text-center space-y-2"
       >
-        <p className="text-sm font-bold text-gray-700 dark:text-gray-200">
+        <p className="font-['JetBrains_Mono'] text-sm font-extrabold uppercase tracking-wide text-[var(--ink)]">
           {hasActiveProviders
             ? "No matching albums found."
             : "No active search providers are enabled."}
         </p>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="font-['JetBrains_Mono'] text-xs text-[var(--ink-muted)]">
           {hasActiveProviders
             ? 'Try fewer words, or filter explicitly with artist:"..." album:"...".'
             : "Enable MusicBrainz or Apple iTunes above, or add API keys in Settings."}
@@ -245,22 +254,18 @@ export const AlbumGrid: React.FC<AlbumGridProps> = ({
 
   return (
     <>
-      <motion.div
-        layout
-        className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6"
-      >
-        <AnimatePresence mode="popLayout">
-          {visibleAlbums.map((album) => (
-            <AlbumCard
-              key={album.id}
-              album={album}
-              onSelect={onSelect}
-              onBroken={markBroken}
-              isSelected={selectedIds.has(album.id)}
-            />
-          ))}
-        </AnimatePresence>
-      </motion.div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-5">
+        {visibleAlbums.map((album, index) => (
+          <AlbumCard
+            key={album.id}
+            album={album}
+            index={index}
+            onSelect={onSelect}
+            onBroken={markBroken}
+            isSelected={selectedIds.has(album.id)}
+          />
+        ))}
+      </div>
 
       {hasMore && onLoadMore && (
         <div className="mt-8 flex justify-center">
@@ -268,7 +273,7 @@ export const AlbumGrid: React.FC<AlbumGridProps> = ({
             type="button"
             onClick={onLoadMore}
             disabled={isLoadingMore}
-            className="px-6 py-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 text-sm font-bold text-gray-700 dark:text-gray-200 hover:border-blue-500 dark:hover:border-blue-500 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-6 py-3 border-2 border-[var(--ink)] bg-[var(--paper-raised)] hover:bg-[var(--riso-yellow)] hover:text-[#111110] text-[var(--ink)] font-['JetBrains_Mono'] text-xs font-extrabold uppercase tracking-widest zine-shadow zine-press cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isLoadingMore ? "Loading More..." : "Load More Results"}
           </button>

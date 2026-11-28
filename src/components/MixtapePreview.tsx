@@ -101,32 +101,34 @@ export const MixtapePreview: React.FC<MixtapePreviewProps> = ({
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 w-full max-w-7xl items-start justify-center">
-      <div className="flex-1 flex flex-col items-center gap-6 w-full max-w-2xl">
-        <div className="bg-white dark:bg-gray-900 p-6 rounded-2xl shadow-xl border border-gray-100 dark:border-gray-800 w-full aspect-[3/2] flex items-center justify-center relative overflow-hidden">
+      <div className="flex-1 flex flex-col items-center gap-4 w-full max-w-2xl">
+        <div className="zine-halftone border-[2.5px] border-[var(--ink)] zine-shadow p-5 md:p-6 w-full aspect-[3/2] flex items-center justify-center relative overflow-hidden">
           {isLoading && (
-            <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-col items-center gap-4 bg-[var(--paper-raised)] border-2 border-[var(--ink)] p-6 zine-shadow-sm">
               <Spinner label="Generating mixtape cover" />
-              <p className="text-sm font-bold text-gray-500 dark:text-gray-400 animate-pulse">
+              <p className="font-['JetBrains_Mono'] text-xs font-extrabold uppercase tracking-widest text-[var(--ink)] animate-pulse">
                 GENERATING MIXTAPE COVER...
               </p>
             </div>
           )}
 
           {error && !isLoading && (
-            <div className="text-center p-6 space-y-4">
-              <p className="text-red-500 font-bold text-sm">{error}</p>
+            <div className="bg-[var(--paper-raised)] border-2 border-[var(--ink)] p-6 zine-shadow-sm text-center space-y-4 max-w-md">
+              <p className="font-['JetBrains_Mono'] text-[var(--riso-red)] font-bold text-xs leading-relaxed">
+                {error}
+              </p>
               <div className="flex items-center justify-center gap-3">
                 <button
                   type="button"
                   onClick={() => setAttempt((prev) => prev + 1)}
-                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all"
+                  className="px-4 py-2 bg-[var(--riso-red)] hover:bg-[var(--riso-red-hover)] text-white border-2 border-[var(--ink)] zine-shadow-sm zine-press font-['JetBrains_Mono'] text-xs font-extrabold uppercase cursor-pointer"
                 >
                   Retry
                 </button>
                 <button
                   type="button"
                   onClick={onBack}
-                  className="px-4 py-2 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl text-xs font-bold transition-all"
+                  className="px-4 py-2 bg-[var(--paper)] hover:bg-[var(--paper-sunk)] text-[var(--ink)] border-2 border-[var(--ink)] zine-shadow-sm zine-press font-['JetBrains_Mono'] text-xs font-extrabold uppercase cursor-pointer"
                 >
                   Go Back
                 </button>
@@ -138,14 +140,15 @@ export const MixtapePreview: React.FC<MixtapePreviewProps> = ({
             <img
               src={imageUrl}
               alt="Generated Mixtape Cover"
-              className="rounded-lg shadow-2xl max-w-full max-h-full object-contain"
+              className="border-2 border-[var(--ink)] zine-shadow-sm max-w-full max-h-full object-contain bg-[var(--paper)]"
             />
           )}
         </div>
+
         {imageUrl && !isLoading && !error && isMock && (
           <p
             role="status"
-            className="w-full text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3"
+            className="w-full border-2 border-[var(--ink)] bg-[var(--riso-yellow)] text-[#111110] p-3 font-['JetBrains_Mono'] text-xs font-bold zine-shadow-sm"
           >
             Preview only: no Gemini API key is configured, so this is a
             simplified placeholder, not an AI-generated cover. Add a key in
@@ -155,36 +158,49 @@ export const MixtapePreview: React.FC<MixtapePreviewProps> = ({
       </div>
 
       {imageUrl && !isLoading && !error && (
-        <div className="w-full lg:w-80 bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 shadow-sm p-6 space-y-6">
-          <div>
-            <h3 className="text-lg font-black mb-1">Mixtape Ready!</h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Style: {style.name}
-            </p>
-            {dj && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                DJ: {dj}
+        <div className="w-full lg:w-80 bg-[var(--paper-raised)] border-[2.5px] border-[var(--ink)] zine-shadow p-6 space-y-5">
+          <div className="space-y-2 border-b-2 border-[var(--ink)] pb-4">
+            <h3 className="font-['Anton'] text-3xl uppercase tracking-wide text-[var(--ink)] leading-none">
+              MIXTAPE READY!
+            </h3>
+            <div className="font-['JetBrains_Mono'] text-xs text-[var(--ink-muted)] space-y-1 pt-1">
+              <p>
+                <span className="font-extrabold text-[var(--ink)] uppercase">
+                  Style:
+                </span>{" "}
+                {style.name}
               </p>
-            )}
-            {extra && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Info: {extra}
-              </p>
-            )}
+              {dj && (
+                <p>
+                  <span className="font-extrabold text-[var(--ink)] uppercase">
+                    DJ:
+                  </span>{" "}
+                  {dj}
+                </p>
+              )}
+              {extra && (
+                <p>
+                  <span className="font-extrabold text-[var(--ink)] uppercase">
+                    Info:
+                  </span>{" "}
+                  {extra}
+                </p>
+              )}
+            </div>
           </div>
 
           <div className="space-y-3">
             <button
               type="button"
               onClick={() => handleExport("png")}
-              className="w-full py-3 bg-gray-900 dark:bg-white text-white dark:text-gray-900 font-black rounded-xl hover:bg-gray-800 dark:hover:bg-gray-100 transition-all text-sm uppercase tracking-wider"
+              className="w-full py-3 bg-[var(--riso-red)] hover:bg-[var(--riso-red-hover)] text-white border-2 border-[var(--ink)] zine-shadow-sm zine-press font-['JetBrains_Mono'] font-extrabold text-sm uppercase tracking-wider cursor-pointer"
             >
               Export as PNG
             </button>
             <button
               type="button"
               onClick={() => handleExport("jpeg")}
-              className="w-full py-3 bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white font-black rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-all text-sm uppercase tracking-wider"
+              className="w-full py-3 bg-[var(--ink)] text-[var(--paper)] border-2 border-[var(--ink)] zine-shadow-sm zine-press font-['JetBrains_Mono'] font-extrabold text-sm uppercase tracking-wider cursor-pointer"
             >
               Export as JPEG
             </button>
@@ -193,21 +209,21 @@ export const MixtapePreview: React.FC<MixtapePreviewProps> = ({
           {exportWarning && (
             <p
               role="status"
-              className="text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3"
+              className="border-2 border-[var(--ink)] bg-[var(--riso-yellow)] text-[#111110] p-3 font-['JetBrains_Mono'] text-xs font-bold zine-shadow-sm"
             >
               {exportWarning}
             </p>
           )}
 
-          <hr className="border-gray-100 dark:border-gray-800" />
-
-          <button
-            type="button"
-            onClick={onBack}
-            className="w-full py-3 border border-gray-100 dark:border-gray-800 text-gray-500 dark:text-gray-400 font-bold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-all text-xs uppercase tracking-wider"
-          >
-            ← Create Another
-          </button>
+          <div className="border-t-2 border-[var(--ink)] pt-4">
+            <button
+              type="button"
+              onClick={onBack}
+              className="w-full py-2.5 border-2 border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--paper-sunk)] text-[var(--ink)] font-['JetBrains_Mono'] font-bold uppercase text-xs tracking-wider zine-press cursor-pointer"
+            >
+              ← Create Another
+            </button>
+          </div>
         </div>
       )}
     </div>

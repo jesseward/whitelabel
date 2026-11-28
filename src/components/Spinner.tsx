@@ -10,7 +10,7 @@ interface SpinnerProps {
 export const Spinner: React.FC<SpinnerProps> = ({
   label = "Loading",
   sizeClass = "h-12 w-12",
-  colorClass = "border-t-2 border-b-2 border-indigo-500",
+  colorClass = "border-[3px] border-[var(--ink)] border-t-[var(--riso-red)]",
   className = "",
 }) => (
   <div

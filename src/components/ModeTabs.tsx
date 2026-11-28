@@ -6,16 +6,8 @@ interface ModeTabsProps {
 }
 
 const TABS = [
-  {
-    id: "mosaic" as const,
-    label: "Mosaic Creator",
-    activeClass: "border-blue-500 text-blue-600 dark:text-blue-400",
-  },
-  {
-    id: "mixtape" as const,
-    label: "Mixtape Generator",
-    activeClass: "border-indigo-500 text-indigo-600 dark:text-indigo-400",
-  },
+  { id: "mosaic" as const, label: "Mosaic Creator" },
+  { id: "mixtape" as const, label: "Mixtape Generator" },
 ];
 
 export const ModeTabs: React.FC<ModeTabsProps> = ({
@@ -26,7 +18,7 @@ export const ModeTabs: React.FC<ModeTabsProps> = ({
     <div
       role="tablist"
       aria-label="Generator mode"
-      className="flex border-b border-gray-100 dark:border-gray-800"
+      className="flex flex-wrap items-end gap-2 pt-3"
     >
       {TABS.map((tab) => {
         const isSelected = activeMode === tab.id;
@@ -37,10 +29,10 @@ export const ModeTabs: React.FC<ModeTabsProps> = ({
             role="tab"
             aria-selected={isSelected}
             onClick={() => onSelectMode(tab.id)}
-            className={`py-4 px-6 text-xs font-black tracking-widest uppercase transition-colors border-b-2 ${
+            className={`px-5 py-2.5 text-xs md:text-sm font-['JetBrains_Mono'] font-extrabold tracking-widest uppercase border-[2.5px] border-b-0 border-[var(--ink)] transition-colors -mb-[3px] relative z-10 cursor-pointer ${
               isSelected
-                ? tab.activeClass
-                : "border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "bg-[var(--paper-raised)] text-[var(--ink)] hover:bg-[var(--paper-sunk)]"
             }`}
           >
             {tab.label}

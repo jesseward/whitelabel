@@ -6,11 +6,12 @@ import { getProxiedUrl } from "../utils/imageProxy";
 
 interface SortableAlbumItemProps {
   album: AlbumArt;
+  index?: number;
   onRemove: (id: string) => void;
 }
 
 export const SortableAlbumItem = memo(
-  ({ album, onRemove }: SortableAlbumItemProps) => {
+  ({ album, index, onRemove }: SortableAlbumItemProps) => {
     const {
       attributes,
       listeners,
@@ -30,17 +31,25 @@ export const SortableAlbumItem = memo(
       <div
         ref={setNodeRef}
         style={style}
-        className={`flex gap-3 items-center group bg-white dark:bg-gray-800 p-2.5 rounded-xl border transition-all duration-200 ${
+        className={`flex gap-2.5 items-center group px-2.5 py-2 transition-colors ${
           isDragging
-            ? "border-blue-500 shadow-2xl scale-105 z-50"
-            : "border-gray-100 dark:border-gray-700 shadow-sm"
+            ? "bg-[var(--riso-yellow)] text-[#111110] ring-2 ring-[var(--ink)] z-50"
+            : "bg-[var(--paper-raised)]"
         }`}
       >
+        {index !== undefined && (
+          <span className="font-['JetBrains_Mono'] text-xs font-extrabold w-5 text-center shrink-0">
+            {String(index).padStart(2, "0")}
+          </span>
+        )}
+
         <div
           {...attributes}
           {...listeners}
           aria-label={`Reorder ${album.album} by ${album.artist}`}
-          className="cursor-grab active:cursor-grabbing p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-gray-50 dark:bg-gray-700/50 rounded-lg"
+          className={`cursor-grab active:cursor-grabbing p-1 hover:text-[var(--ink)] ${
+            isDragging ? "text-[#111110]" : "text-[var(--ink-muted)]"
+          }`}
         >
           <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
             <path d="M3 2h2v2H3V2zm4 0h2v2H7V2zM3 5h2v2H3V5zm4 0h2v2H7V5zM3 8h2v2H3V8zm4 0h2v2H7V8z" />
@@ -49,15 +58,19 @@ export const SortableAlbumItem = memo(
 
         <img
           src={album.localUrl || getProxiedUrl(album.url, "thumb")}
-          className="w-10 h-10 rounded-lg object-cover flex-shrink-0 shadow-md ring-1 ring-black/5"
+          className="w-10 h-10 border-2 border-[var(--ink)] object-cover shrink-0 bg-[var(--paper-sunk)]"
           alt=""
         />
 
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-black truncate text-gray-800 dark:text-gray-100 leading-none mb-1">
+          <p className="text-xs font-black uppercase truncate leading-tight">
             {album.album}
           </p>
-          <p className="text-[10px] text-gray-500 dark:text-gray-400 truncate font-bold uppercase tracking-tight">
+          <p
+            className={`font-['JetBrains_Mono'] text-[10px] truncate ${
+              isDragging ? "text-[#111110]/75" : "text-[var(--ink-muted)]"
+            }`}
+          >
             {album.artist}
           </p>
         </div>
@@ -66,7 +79,7 @@ export const SortableAlbumItem = memo(
           type="button"
           aria-label={`Remove ${album.album} by ${album.artist}`}
           onClick={() => onRemove(album.id)}
-          className="text-gray-300 hover:text-red-500 p-1.5 transition-colors opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+          className="border border-transparent hover:border-[var(--ink)] hover:bg-[var(--riso-red)] hover:text-white p-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer"
         >
           <svg
             width="14"

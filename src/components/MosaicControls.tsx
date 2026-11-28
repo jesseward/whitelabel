@@ -47,15 +47,15 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
   ];
 
   return (
-    <div className="p-6">
-      <div className="space-y-6">
-        <div className="space-y-2">
+    <div className="p-5">
+      <div className="space-y-5">
+        <div className="space-y-2.5">
           <label
             htmlFor="mosaic-bg-picker"
-            className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between"
+            className="font-['JetBrains_Mono'] text-[11px] font-extrabold text-[var(--ink-muted)] uppercase tracking-widest flex items-center justify-between"
           >
             Background
-            <span className="text-gray-900 dark:text-white uppercase">
+            <span className="border border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-1.5 py-0.5 font-bold text-xs uppercase">
               {bgColor}
             </span>
           </label>
@@ -68,25 +68,25 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
                 disabled={disabled}
                 aria-pressed={bgColor === c}
                 aria-label={`Set background color to ${c}`}
-                className={`w-full aspect-square rounded-lg border transition-all ${
+                className={`w-full border-2 border-[var(--ink)] aspect-square cursor-pointer transition-transform disabled:opacity-50 disabled:cursor-not-allowed ${
                   bgColor === c
-                    ? "border-blue-500 scale-110 shadow-md ring-2 ring-blue-500/20"
-                    : "border-transparent hover:scale-105"
+                    ? "scale-105 zine-shadow-sm ring-2 ring-[var(--riso-red)] ring-offset-1"
+                    : "hover:scale-105"
                 }`}
                 style={{ backgroundColor: c }}
               />
             ))}
-            <div className="relative col-span-5 mt-2">
+            <div className="relative col-span-5 mt-1">
               <input
                 id="mosaic-bg-picker"
                 type="color"
                 value={bgColor}
                 onChange={(e) => setBgColor(e.target.value)}
                 aria-label="Custom Background Color Picker"
-                className="w-full h-8 cursor-pointer rounded-lg overflow-hidden opacity-0 absolute inset-0 z-10"
+                className="w-full h-9 cursor-pointer opacity-0 absolute inset-0 z-10 disabled:cursor-not-allowed"
                 disabled={disabled}
               />
-              <div className="w-full h-8 rounded-lg border border-gray-200 dark:border-gray-700 flex items-center justify-center text-xs font-bold text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+              <div className="w-full h-9 border-2 border-[var(--ink)] bg-[var(--paper)] hover:bg-[var(--paper-sunk)] text-[var(--ink)] font-['JetBrains_Mono'] text-xs font-extrabold uppercase flex items-center justify-center transition-colors">
                 Custom Color Picker
               </div>
             </div>
@@ -96,10 +96,12 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
         <div className="space-y-2">
           <label
             htmlFor="mosaic-columns"
-            className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between"
+            className="font-['JetBrains_Mono'] text-[11px] font-extrabold text-[var(--ink-muted)] uppercase tracking-widest flex items-center justify-between"
           >
             Columns
-            <span className="text-gray-900 dark:text-white">{columns}</span>
+            <span className="border border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-1.5 py-0.5 font-bold text-xs">
+              {columns}
+            </span>
           </label>
           <input
             id="mosaic-columns"
@@ -110,17 +112,19 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
             disabled={disabled}
             aria-label="Columns"
             onChange={(e) => setColumns(parseInt(e.target.value))}
-            className="w-full h-1.5 bg-gray-100 dark:bg-gray-800 rounded-lg appearance-none cursor-pointer accent-blue-500 disabled:opacity-50"
+            className="zine-range"
           />
         </div>
 
         <div className="space-y-2">
           <label
             htmlFor="mosaic-gap"
-            className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between"
+            className="font-['JetBrains_Mono'] text-[11px] font-extrabold text-[var(--ink-muted)] uppercase tracking-widest flex items-center justify-between"
           >
             Gap
-            <span className="text-gray-900 dark:text-white">{gap}px</span>
+            <span className="border border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-1.5 py-0.5 font-bold text-xs">
+              {gap}px
+            </span>
           </label>
           <input
             id="mosaic-gap"
@@ -131,17 +135,19 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
             disabled={disabled}
             aria-label="Gap"
             onChange={(e) => setGap(parseInt(e.target.value))}
-            className="w-full h-1.5 bg-gray-100 dark:bg-gray-800 rounded-lg appearance-none cursor-pointer accent-blue-500 disabled:opacity-50"
+            className="zine-range"
           />
         </div>
 
         <div className="space-y-2">
           <label
             htmlFor="mosaic-padding"
-            className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest flex justify-between"
+            className="font-['JetBrains_Mono'] text-[11px] font-extrabold text-[var(--ink-muted)] uppercase tracking-widest flex items-center justify-between"
           >
             Padding
-            <span className="text-gray-900 dark:text-white">{padding}px</span>
+            <span className="border border-[var(--ink)] bg-[var(--paper)] text-[var(--ink)] px-1.5 py-0.5 font-bold text-xs">
+              {padding}px
+            </span>
           </label>
           <input
             id="mosaic-padding"
@@ -152,22 +158,26 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
             disabled={disabled}
             aria-label="Padding"
             onChange={(e) => setPadding(parseInt(e.target.value))}
-            className="w-full h-1.5 bg-gray-100 dark:bg-gray-800 rounded-lg appearance-none cursor-pointer accent-blue-500 disabled:opacity-50"
+            className="zine-range"
           />
         </div>
       </div>
 
-      <div className="space-y-4 pt-6 mt-6 border-t border-gray-100 dark:border-gray-800">
-        <h4 className="text-[10px] font-black text-gray-400 dark:text-gray-500 uppercase tracking-widest">
+      <div className="space-y-4 pt-5 mt-5 border-t-2 border-[var(--ink)]">
+        <h4 className="font-['JetBrains_Mono'] text-[11px] font-extrabold text-[var(--ink-muted)] uppercase tracking-widest">
           Export Settings
         </h4>
 
-        <div className="flex bg-gray-100 dark:bg-gray-800 p-1 rounded-xl">
+        <div className="border-2 border-[var(--ink)] flex font-['JetBrains_Mono'] text-xs font-extrabold uppercase">
           <button
             type="button"
             aria-pressed={format === "png"}
             onClick={() => setFormat("png")}
-            className={`flex-1 py-2 text-xs font-black rounded-lg transition-all ${format === "png" ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm" : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"}`}
+            className={`flex-1 py-2 border-r-2 border-[var(--ink)] transition-colors cursor-pointer ${
+              format === "png"
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--paper-sunk)]"
+            }`}
           >
             PNG
           </button>
@@ -175,7 +185,11 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
             type="button"
             aria-pressed={format === "jpeg"}
             onClick={() => setFormat("jpeg")}
-            className={`flex-1 py-2 text-xs font-black rounded-lg transition-all ${format === "jpeg" ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm" : "text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"}`}
+            className={`flex-1 py-2 transition-colors cursor-pointer ${
+              format === "jpeg"
+                ? "bg-[var(--ink)] text-[var(--paper)]"
+                : "bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--paper-sunk)]"
+            }`}
           >
             JPEG
           </button>
@@ -185,19 +199,20 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
           type="button"
           onClick={onExport}
           disabled={disabled || isExporting}
-          className="w-full py-4 bg-gray-900 dark:bg-white text-white dark:text-black font-black rounded-xl hover:bg-black dark:hover:bg-gray-100 transition-all flex items-center justify-center gap-3 shadow-lg active:scale-[0.98] mt-4 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full py-3.5 bg-[var(--riso-red)] hover:bg-[var(--riso-red-hover)] text-white border-[2.5px] border-[var(--ink)] font-['JetBrains_Mono'] font-extrabold text-sm uppercase tracking-widest zine-shadow zine-press disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 cursor-pointer"
         >
           <svg
-            width="20"
-            height="20"
+            width="18"
+            height="18"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
+            aria-hidden="true"
           >
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
-              strokeWidth="2"
+              strokeWidth="2.5"
               d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"
             />
           </svg>
@@ -207,7 +222,7 @@ export const MosaicControls: React.FC<MosaicControlsProps> = ({
         {exportWarning && (
           <p
             role="status"
-            className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-lg px-3 py-2"
+            className="border-2 border-[var(--ink)] bg-[var(--riso-yellow)] text-[#111110] p-2.5 font-['JetBrains_Mono'] text-xs font-bold"
           >
             {exportWarning}
           </p>

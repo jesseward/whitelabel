@@ -48,6 +48,7 @@ function App() {
     kind: "mosaic",
     step: "search",
   });
+  const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [mixtapeConfig, setMixtapeConfig] = useState<MixtapeConfig | null>(
@@ -95,6 +96,16 @@ function App() {
     staleTime: 1000 * 60 * 5,
   });
 
+  const handleSearch = (rawQuery: string) => {
+    const trimmed = rawQuery.trim();
+    setSearchInput(rawQuery);
+    if (trimmed && trimmed === searchQuery) {
+      void refetch();
+    } else {
+      setSearchQuery(trimmed);
+    }
+  };
+
   const albums = useMemo(() => {
     if (!data) return [];
     const seenIds = new Set<string>();
@@ -118,74 +129,70 @@ function App() {
 
   if (!isHydrated) {
     return (
-      <div className="min-h-screen bg-white dark:bg-gray-950 flex items-center justify-center">
+      <div className="min-h-screen zine-paper bg-[var(--paper)] text-[var(--ink)] flex items-center justify-center">
         <Spinner sizeClass="h-12 w-12" label="Loading application" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-white p-4 md:p-8 selection:bg-blue-500/30 transition-colors duration-300 flex flex-col">
-      <Header
-        route={route}
-        onNavigateHome={() => setRoute({ kind: "mosaic", step: "search" })}
-        onOpenHelp={() =>
-          setRoute((prev) =>
-            prev.kind === "help" ? prev : { kind: "help", previous: prev },
-          )
-        }
-        onBack={() =>
-          setRoute((prev) =>
-            prev.kind === "help"
-              ? prev.previous
-              : { kind: "mosaic", step: "search" },
-          )
-        }
-        onOpenSettings={() => setIsSettingsOpen(true)}
-      />
+    <div className="min-h-screen zine-paper bg-[var(--paper)] text-[var(--ink)] selection:bg-[var(--riso-yellow)] selection:text-[#111110] transition-colors duration-200 flex flex-col">
+      <div className="border-b-[3px] border-[var(--ink)] bg-[var(--paper)]">
+        <div className="max-w-7xl mx-auto w-full px-4 md:px-8">
+          <Header
+            route={route}
+            onNavigateHome={() => setRoute({ kind: "mosaic", step: "search" })}
+            onOpenHelp={() =>
+              setRoute((prev) =>
+                prev.kind === "help" ? prev : { kind: "help", previous: prev },
+              )
+            }
+            onBack={() =>
+              setRoute((prev) =>
+                prev.kind === "help"
+                  ? prev.previous
+                  : { kind: "mosaic", step: "search" },
+              )
+            }
+            onOpenSettings={() => setIsSettingsOpen(true)}
+          />
+
+          {route.kind !== "help" && (
+            <ModeTabs
+              activeMode={route.kind}
+              onSelectMode={(mode) =>
+                setRoute(
+                  mode === "mosaic"
+                    ? { kind: "mosaic", step: "search" }
+                    : { kind: "mixtape", step: "form" },
+                )
+              }
+            />
+          )}
+        </div>
+      </div>
 
       <SettingsDialog
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
       />
 
-      <main className="max-w-7xl mx-auto flex-grow w-full space-y-6">
-        {route.kind !== "help" && (
-          <ModeTabs
-            activeMode={route.kind}
-            onSelectMode={(mode) =>
-              setRoute(
-                mode === "mosaic"
-                  ? { kind: "mosaic", step: "search" }
-                  : { kind: "mixtape", step: "form" },
-              )
-            }
-          />
-        )}
-
-        {route.kind === "help" && (
-          <Suspense fallback={<LazyFallback />}>
-            <HelpView />
-          </Suspense>
-        )}
-
-        {route.kind === "mosaic" && route.step === "search" && (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-            <div className="lg:col-span-3">
+      <main className="max-w-7xl mx-auto flex-grow w-full">
+        {route.kind === "mosaic" && route.step === "search" ? (
+          <div className="grid grid-cols-1 lg:grid-cols-12 min-h-full">
+            <div className="lg:col-span-8 p-4 md:p-8">
               <SearchBar
-                onSearch={(query) => {
-                  const trimmed = query.trim();
-                  if (trimmed && trimmed === searchQuery) {
-                    void refetch();
-                  } else {
-                    setSearchQuery(trimmed);
-                  }
-                }}
+                value={searchInput}
+                onChange={setSearchInput}
+                onSearch={handleSearch}
               />
 
               {isError && (
-                <div className="bg-red-900/10 border border-red-500/50 text-red-600 dark:text-red-400 p-4 rounded-xl mb-6">
-                  Error searching for albums:{" "}
+                <div
+                  role="alert"
+                  className="bg-[var(--riso-red)] text-white border-2 border-[var(--ink)] zine-shadow-sm p-4 mb-6 font-['JetBrains_Mono'] text-xs font-bold"
+                >
+                  ERROR SEARCHING FOR ALBUMS:{" "}
                   {error instanceof Error ? error.message : String(error)}
                 </div>
               )}
@@ -193,7 +200,7 @@ function App() {
               {providerErrors.length > 0 && (
                 <p
                   role="status"
-                  className="text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl p-3 mb-6"
+                  className="text-xs font-['JetBrains_Mono'] font-bold text-[#111110] bg-[var(--riso-yellow)] border-2 border-[var(--ink)] zine-shadow-sm p-3 mb-6"
                 >
                   Some providers failed:{" "}
                   {providerErrors
@@ -214,10 +221,11 @@ function App() {
                 hasMore={hasNextPage}
                 isLoadingMore={isFetchingNextPage}
                 onLoadMore={() => fetchNextPage()}
+                onQuickSearch={handleSearch}
               />
             </div>
 
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-4">
               <Crate
                 onGenerate={() =>
                   setRoute({ kind: "mosaic", step: "canvas" })
@@ -225,47 +233,64 @@ function App() {
               />
             </div>
           </div>
-        )}
+        ) : (
+          <div className="px-4 md:px-8 py-6 md:py-8">
+            {route.kind === "help" && (
+              <Suspense fallback={<LazyFallback />}>
+                <HelpView />
+              </Suspense>
+            )}
 
-        {route.kind === "mosaic" && route.step === "canvas" && (
-          <div className="flex flex-col items-center">
-            <h2 className="text-3xl font-bold mb-8 text-gray-900 dark:text-white">
-              Preview Your Artwork
-            </h2>
-            <Suspense fallback={<LazyFallback />}>
-              <MosaicCanvas albums={selectedAlbums} />
-            </Suspense>
+            {route.kind === "mosaic" && route.step === "canvas" && (
+              <div className="flex flex-col items-center">
+                <div className="w-full flex flex-wrap items-baseline justify-between gap-2 mb-6 pb-3 border-b-2 border-[var(--ink)]">
+                  <h2 className="font-['Anton'] text-3xl md:text-4xl uppercase tracking-wide text-[var(--ink)]">
+                    PREVIEW YOUR ARTWORK
+                  </h2>
+                  <span className="font-['JetBrains_Mono'] text-xs font-bold uppercase text-[var(--ink-muted)]">
+                    // {selectedAlbums.length} SLEEVES LOADED
+                  </span>
+                </div>
+                <Suspense fallback={<LazyFallback />}>
+                  <MosaicCanvas albums={selectedAlbums} />
+                </Suspense>
+              </div>
+            )}
+
+            {route.kind === "mixtape" && route.step === "form" && (
+              <MixtapeForm
+                initialValues={mixtapeConfig ?? undefined}
+                onGenerate={(config) => {
+                  setMixtapeConfig(config);
+                  setRoute({ kind: "mixtape", step: "preview" });
+                }}
+              />
+            )}
+
+            {route.kind === "mixtape" &&
+              route.step === "preview" &&
+              mixtapeConfig && (
+                <div className="flex flex-col items-center w-full">
+                  <Suspense fallback={<LazyFallback />}>
+                    <MixtapePreview
+                      title={mixtapeConfig.title}
+                      dj={mixtapeConfig.dj}
+                      extra={mixtapeConfig.extra}
+                      style={mixtapeConfig.style}
+                      onBack={() =>
+                        setRoute({ kind: "mixtape", step: "form" })
+                      }
+                    />
+                  </Suspense>
+                </div>
+              )}
           </div>
         )}
-
-        {route.kind === "mixtape" && route.step === "form" && (
-          <MixtapeForm
-            initialValues={mixtapeConfig ?? undefined}
-            onGenerate={(config) => {
-              setMixtapeConfig(config);
-              setRoute({ kind: "mixtape", step: "preview" });
-            }}
-          />
-        )}
-
-        {route.kind === "mixtape" &&
-          route.step === "preview" &&
-          mixtapeConfig && (
-            <div className="flex flex-col items-center w-full">
-              <Suspense fallback={<LazyFallback />}>
-                <MixtapePreview
-                  title={mixtapeConfig.title}
-                  dj={mixtapeConfig.dj}
-                  extra={mixtapeConfig.extra}
-                  style={mixtapeConfig.style}
-                  onBack={() => setRoute({ kind: "mixtape", step: "form" })}
-                />
-              </Suspense>
-            </div>
-          )}
       </main>
 
-      <Footer />
+      <div className="px-4 md:px-8">
+        <Footer />
+      </div>
     </div>
   );
 }
