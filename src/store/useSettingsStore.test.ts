@@ -1,9 +1,13 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { useSettingsStore } from "./useSettingsStore";
+import {
+  useSettingsStore,
+  resolveApiKey,
+  isProviderAvailable,
+  isPlaceholderKey,
+} from "./useSettingsStore";
 
 describe("useSettingsStore", () => {
   beforeEach(() => {
-    // Reset store state before each test
     useSettingsStore.setState({
       enabledProviders: {
         lastfm: true,
@@ -30,7 +34,6 @@ describe("useSettingsStore", () => {
     expect(store.enabledProviders.lastfm).toBe(true);
 
     store.toggleProvider("lastfm");
-
     expect(useSettingsStore.getState().enabledProviders.lastfm).toBe(false);
 
     store.toggleProvider("lastfm");
@@ -39,16 +42,12 @@ describe("useSettingsStore", () => {
 
   it("should set API keys", () => {
     const store = useSettingsStore.getState();
-    expect(store.apiKeys.lastfm).toBe("");
-
     store.setApiKey("lastfm", "test-key-123");
-
     expect(useSettingsStore.getState().apiKeys.lastfm).toBe("test-key-123");
   });
 
   it("should update multiple keys independently", () => {
     const store = useSettingsStore.getState();
-
     store.setApiKey("lastfm", "key1");
     store.setApiKey("discogs", "key2");
 
@@ -56,5 +55,26 @@ describe("useSettingsStore", () => {
     expect(state.apiKeys.lastfm).toBe("key1");
     expect(state.apiKeys.discogs).toBe("key2");
     expect(state.apiKeys.gemini).toBe("");
+  });
+
+  it("treats blank and your_* values as placeholder keys", () => {
+    expect(isPlaceholderKey("")).toBe(true);
+    expect(isPlaceholderKey("   ")).toBe(true);
+    expect(isPlaceholderKey("your_api_key")).toBe(true);
+    expect(isPlaceholderKey("real-key")).toBe(false);
+  });
+
+  it("resolves keys and provider availability consistently", () => {
+    expect(resolveApiKey("lastfm")).toBe("");
+    expect(isProviderAvailable("lastfm")).toBe(false);
+    expect(isProviderAvailable("itunes")).toBe(true);
+
+    useSettingsStore.getState().setApiKey("lastfm", "your_lastfm_key");
+    expect(resolveApiKey("lastfm")).toBe("");
+    expect(isProviderAvailable("lastfm")).toBe(false);
+
+    useSettingsStore.getState().setApiKey("lastfm", "  actual-key  ");
+    expect(resolveApiKey("lastfm")).toBe("actual-key");
+    expect(isProviderAvailable("lastfm")).toBe(true);
   });
 });

@@ -1,8 +1,12 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import type { AlbumArt } from "../types";
-import piexif from "piexifjs";
 import Konva from "konva";
 import { upgradeNodesForExport } from "../utils/hiResExport";
+import {
+  DEFAULT_JPEG_QUALITY,
+  exportImageDataUrl,
+  type ExportFormat,
+} from "../utils/imageExport";
 
 const PREVIEW_PIXEL_RATIO = 2; // Lower ratio for faster preview generation
 const EXPORT_PIXEL_RATIO = 3; // Higher ratio for high-quality export
@@ -18,8 +22,10 @@ export const useMosaicExport = ({
   albums,
   enhancedImage,
 }: UseMosaicExportProps) => {
-  const [format, setFormat] = useState<"png" | "jpeg">("png");
-  const [quality] = useState(0.9);
+  const [format, setFormat] = useState<ExportFormat>("png");
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportWarning, setExportWarning] = useState<string | null>(null);
+  const exportingRef = useRef(false);
 
   const getCanvasBase64 = useCallback(() => {
     if (!stageRef.current) return "";
@@ -27,75 +33,70 @@ export const useMosaicExport = ({
   }, [stageRef]);
 
   const handleExport = useCallback(async () => {
+    if (exportingRef.current) return;
     if (!stageRef.current && !enhancedImage) return;
 
-    let dataURL = "";
-    let exportFormat = format;
+    exportingRef.current = true;
+    setIsExporting(true);
+    setExportWarning(null);
 
-    if (enhancedImage) {
-      dataURL = enhancedImage;
-      // Detect format from data URL
-      if (dataURL.startsWith("data:image/png")) {
-        exportFormat = "png";
-      } else if (
-        dataURL.startsWith("data:image/jpeg") ||
-        dataURL.startsWith("data:image/jpg")
-      ) {
-        exportFormat = "jpeg";
+    try {
+      let dataURL = "";
+
+      if (enhancedImage) {
+        dataURL = enhancedImage;
+      } else if (stageRef.current) {
+        const stage = stageRef.current;
+        const restore = await upgradeNodesForExport(
+          stage.find<Konva.Image>("Image"),
+          albums,
+        );
+        try {
+          dataURL = stage.toDataURL({
+            pixelRatio: EXPORT_PIXEL_RATIO,
+            mimeType: `image/${format}`,
+            quality: format === "jpeg" ? DEFAULT_JPEG_QUALITY : undefined,
+          });
+        } finally {
+          restore();
+        }
       }
-    } else if (stageRef.current) {
-      const stage = stageRef.current;
-      const restore = await upgradeNodesForExport(
-        stage.find<Konva.Image>("Image"),
-        albums,
-      );
-      try {
-        dataURL = stage.toDataURL({
-          pixelRatio: EXPORT_PIXEL_RATIO,
-          mimeType: `image/${format}`,
-          quality: format === "jpeg" ? quality : undefined,
-        });
-      } finally {
-        restore();
+
+      if (!dataURL) return;
+
+      const comment = albums
+        .map((a) => `${a.artist} - ${a.album}`)
+        .join(", ");
+
+      const { warning } = await exportImageDataUrl({
+        dataUrl: dataURL,
+        format,
+        quality: DEFAULT_JPEG_QUALITY,
+        filename: `whitelabel-${Date.now()}.${format}`,
+        exif:
+          format === "jpeg"
+            ? {
+                software: "WhiteLabel Album Art Creator",
+                comment,
+              }
+            : undefined,
+      });
+
+      if (warning) {
+        setExportWarning(warning);
       }
+    } finally {
+      exportingRef.current = false;
+      setIsExporting(false);
     }
-
-    let finalDataURL = dataURL;
-
-    // Only inject metadata for JPEG
-    if (exportFormat === "jpeg") {
-      try {
-        const metadataString = albums
-          .map((a) => `${a.artist} - ${a.album}`)
-          .join(", ");
-        const zeroth: Record<number, string> = {};
-        const exif: Record<number, string> = {};
-        const gps: Record<number, string> = {};
-
-        zeroth[piexif.ImageIFD.Software] = "WhiteLabel Album Art Creator";
-        exif[piexif.ExifIFD.UserComment] = "ASCII\0\0\0" + metadataString;
-
-        const exifObj = { "0th": zeroth, Exif: exif, GPS: gps };
-        const exifBytes = piexif.dump(exifObj);
-
-        finalDataURL = piexif.insert(exifBytes, dataURL);
-      } catch (err) {
-        console.error("Failed to inject metadata:", err);
-      }
-    }
-
-    const link = document.createElement("a");
-    link.download = `whitelabel-${Date.now()}.${exportFormat}`;
-    link.href = finalDataURL;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }, [stageRef, format, quality, albums, enhancedImage]);
+  }, [stageRef, format, albums, enhancedImage]);
 
   return {
     format,
     setFormat,
     handleExport,
     getCanvasBase64,
+    isExporting,
+    exportWarning,
   };
 };

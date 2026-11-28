@@ -3,6 +3,7 @@ import type { AlbumArt } from "../types";
 
 /** The slice of a Konva.Image node that we need. */
 export interface ImageNode {
+  id(): string;
   image(): CanvasImageSource | undefined;
   image(img: CanvasImageSource): unknown;
 }
@@ -33,21 +34,21 @@ export const upgradeNodesForExport = async (
   albums: AlbumArt[],
 ): Promise<() => void> => {
   const originals: [ImageNode, CanvasImageSource | undefined][] = [];
-  if (nodes.length === albums.length) {
-    await Promise.all(
-      nodes.map(async (node, i) => {
-        if (!needsProxy(albums[i].url)) return;
-        try {
-          const blob = await fetchImageBlobData(albums[i].url, "large");
-          const img = await loadImage(blob);
-          originals.push([node, node.image()]);
-          node.image(img);
-        } catch (error) {
-          console.warn(`Using cached image for ${albums[i].url}:`, error);
-        }
-      }),
-    );
-  }
+  const albumById = new Map(albums.map((album) => [album.id, album]));
+  await Promise.all(
+    nodes.map(async (node) => {
+      const album = albumById.get(node.id());
+      if (!album || !needsProxy(album.url)) return;
+      try {
+        const blob = await fetchImageBlobData(album.url, "large");
+        const img = await loadImage(blob);
+        originals.push([node, node.image()]);
+        node.image(img);
+      } catch (error) {
+        console.warn(`Using cached image for ${album.url}:`, error);
+      }
+    }),
+  );
   return () => {
     originals.forEach(([node, img]) => {
       if (img) node.image(img);

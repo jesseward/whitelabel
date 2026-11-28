@@ -8,58 +8,64 @@ This document describes the technical architecture and data flow of the WhiteLab
 - **Build Tool**: Vite
 - **Styling**: Tailwind CSS
 - **Canvas Rendering**: React-Konva (wrapper for Konva.js), with `use-image` for loading tile images
-- **Persistence**: `idb-keyval` (IndexedDB) for the crate, `localStorage` (Zustand `persist`) for settings
+- **Persistence**: `idb-keyval` (IndexedDB) for the crate, `localStorage` (Zustand `persist`) for settings and theme
 - **Drag and drop**: `@dnd-kit` for reordering the crate
 - **State Management**: Zustand
-- **Data Fetching**: React Query (@tanstack/react-query)
+- **Data Fetching**: React Query (`@tanstack/react-query` with `useInfiniteQuery` for pagination)
 
 ## Core Architecture & Directory Structure
 
 ```
 src/
 ├── components/     # UI Components (React)
-│   └── MixtapePreview.tsx # Mixtape preview and export
-├── services/       # External API integrations (Providers)
-├── store/          # Zustand state stores
-├── hooks/          # Custom React hooks (e.g., export logic)
-├── utils/          # Shared utilities (e.g., image proxy)
-├── types/          # TypeScript definitions
-└── constants/      # Shared constants & configurations
+│   ├── MixtapeForm.tsx    # Cassette style & text input form
+│   ├── MixtapePreview.tsx # Mixtape preview and export
+│   ├── ModeTabs.tsx       # Mosaic / Mixtape mode tablist
+│   ├── OptionCardGroup.tsx# Reusable accessible card selector
+│   └── Spinner.tsx        # Shared accessible loading indicator
+├── services/       # External API integrations & orchestration
+│   ├── aiService.ts       # Gemini API transport & prompt builder
+│   └── mockCassette.ts    # Lazily loaded canvas cassette preview
+├── store/          # Zustand state stores & key resolution helpers
+├── hooks/          # Custom React hooks (`useMosaicExport`)
+├── utils/          # Image proxy, hi-res export swap, EXIF/download export pipeline
+├── types/          # TypeScript definitions (`AppRoute`, providers, search results)
+└── constants/      # Shared provider metadata, AI styles (`aiStyles.ts`), search regexes
 ```
 
-### 1. State Management (Zustand)
+### 1. State Management & Routing
 
 State is managed globally using Zustand stores located in `src/store/`:
 
-- `useCrateStore.ts`: Manages the selected albums ("The Crate"), handles adding/removing/reordering, and manages IndexedDB persistence via `CrateStorageService`.
+- `useCrateStore.ts`: Manages the selected albums ("The Crate"), handles adding/removing/reordering/atomic crate replacement (`replaceCrate`), and manages IndexedDB persistence via `CrateStorageService` while caching session blob URLs.
 - `useTracklistStore.ts`: Manages the imported raw tracklist (lines of text).
-- `useSettingsStore.ts`: Manages user settings, active API keys, and enabled providers. Persisted in localStorage, so API keys survive reloads until site data is cleared. Keys can also come from `VITE_*` env vars in local development; those are inlined into the bundle and must not be set for public builds.
-- `useThemeStore.ts`: Manages Light/Dark mode.
+- `useSettingsStore.ts`: Manages active API keys and enabled providers (`localStorage`), plus canonical `resolveApiKey` / `isProviderAvailable` helpers. Keys can also come from `VITE_*` env vars in local development; those are inlined into the bundle and must not be set for public builds.
+- `useThemeStore.ts`: Manages Light/Dark mode (with a pre-paint `<script>` in `index.html` to prevent flash of wrong theme).
 
-Navigation is local state in `App.tsx` (`view` and `generatorMode`); there is no router.
+Navigation is modeled as a single discriminated union `AppRoute` in `App.tsx` (`mosaic` -> `search | canvas`, `mixtape` -> `form | preview`, or `help` with its `previous` route). `HelpView`, `MosaicCanvas`, and `MixtapePreview` are lazy-loaded via `React.lazy` so Markdown rendering and the Gemini SDK stay out of the initial bundle.
 
 ### 2. Search & Data Providers (Services)
 
 The search functionality is designed as a multi-provider system:
 
-- `SearchService.ts`: Parses the search query (supporting fields like `artist:` and `album:`) and queries active providers.
-- **Providers**: Located in `src/services/`. Every provider extends `BaseProvider` and implements the `SearchProvider` interface.
+- `SearchService.ts`: Parses the search query (supporting `artist:` and `album:` filters plus remaining free-text words), queries active providers (prioritizing `itunes`, `lastfm`, `discogs` before `musicbrainz`), deduplicates results, reports per-provider errors alongside `hasMore` pagination state, and resolves imported tracklists (`resolveTracklist`).
+- **Providers**: Located in `src/services/`. Every provider extends `BaseProvider` and implements `SearchProvider`:
+  - `ITunesProvider`: Keyless.
   - `LastFmProvider`: Requires API key.
   - `DiscogsProvider`: Requires API key.
   - `MusicBrainzProvider`: Keyless.
-  - `ITunesProvider`: Keyless.
 - **Rate Limiting**: Providers are throttled individually using `p-throttle` to comply with API usage guidelines.
 
 ### 3. Canvas & Exporting
 
-- **Rendering**: `MosaicStage.tsx` renders the Konva Stage, Layer, and Images.
-- **CORS & Image Proxying**: To prevent canvas tainting (which blocks image export), external images are proxied through a cached image service (`wsrv.nl`) via the `getProxiedUrl` utility in `src/utils/imageProxy.ts`.
-- **EXIF Metadata**: When exporting as JPEG, the app injects Curated Album Metadata (Artist - Album) into the JPEG EXIF `UserComment` header using `piexifjs` in `useMosaicExport.ts`.
+- **Rendering**: `MosaicStage.tsx` renders the Konva Stage, Layer, and ID-tagged Images (`MosaicCanvas` sizes the stage via `ResizeObserver`).
+- **CORS & Image Proxying**: To prevent canvas tainting, `fetchImageBlobData` in `src/utils/imageProxy.ts` tries direct CORS fetch first and falls back to `wsrv.nl` (remembering proxy-only hosts). During export, `hiResExport.ts` swaps 1200px tiles onto proxy-only nodes matched by album ID.
+- **Format & EXIF Export (`src/utils/imageExport.ts`)**: `exportImageDataUrl` converts mismatched source MIME types (e.g. PNG -> JPEG) before download and injects length-capped ASCII or UTF-16BE `UNICODE` EXIF `UserComment` metadata via `piexifjs`.
 
 ### 4. AI Stylist (Gemini Integration)
 
-- `aiService.ts` integrates with Google's Generative AI SDK.
-- **Requirement**: Expects a model that supports multimodal input and **image-to-image output** (returning image data in `inlineData` response). Standard text-only Gemini models will fail with this implementation.
-- **Mixtape Mode**: Extends the AI stylist to generate 90s-style mixtape cassettes (Branded Maxell XLII style or Rave clear plastic style) from scratch (using a solid placeholder image as input). Supports optional title, artist/DJ, and extra info fields with strict text preservation rules.
-- **Mock mode**: With no Gemini key, `enhanceMosaic` simulates a result (`isMockMode()`). The mixtape flow draws a placeholder cassette on a canvas and `MixtapePreview` labels it as a preview; the mosaic AI panel is disabled without a key.
-- **Response handling**: `extractImageDataUrl` picks the first part carrying `inlineData` (text parts may precede it) and reports blocked prompts and finish reasons.
+- Prompt styles live in `src/constants/aiStyles.ts` separated into `MOSAIC_STYLES` (used by `AIPanel`) and `MIXTAPE_STYLES` (used by `MixtapeForm`).
+- `aiService.ts` integrates with Google's Generative AI SDK and expects an image-to-image model returning `inlineData`.
+- **Mixtape Mode**: `AIService.generateMixtape` generates a 600×400 placeholder canvas and delegates to `enhanceMosaic` with `AbortSignal` support.
+- **Mock mode**: With no valid Gemini key (including `your_*` placeholders), `enhanceMosaic` dynamically imports `mockCassette.ts` to render a placeholder cassette, and `MixtapePreview` displays a status banner.
+- **Response handling**: `extractImageDataUrl` picks the first part carrying `inlineData` and reports blocked prompts and finish reasons.

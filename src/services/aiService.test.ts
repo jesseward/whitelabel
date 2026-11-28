@@ -4,10 +4,12 @@ import {
   buildEnhancePrompt,
   extractImageDataUrl,
   isMockMode,
+} from "./aiService";
+import {
   AI_STYLES,
   FONT_OPTIONS,
   LAYOUT_OPTIONS,
-} from "./aiService";
+} from "../constants/aiStyles";
 import { useSettingsStore } from "../store/useSettingsStore";
 
 describe("AIService", () => {
@@ -139,6 +141,27 @@ describe("AIService", () => {
       expect(result).toBeTypeOf("string");
       expect(result).toBe("data:image/png;base64,mocked_cassette");
       expect(result).not.toBe(inputImage);
+    });
+
+    it("should generate a mixtape cover from a placeholder in generateMixtape", async () => {
+      const enhanceSpy = vi.spyOn(AIService, "enhanceMosaic");
+      const options = {
+        title: "Summer Daze",
+        dj: "DJ Shadow",
+        extra: "Side A",
+      };
+
+      const promise = AIService.generateMixtape(rawMixtapeStyle, options);
+      vi.runAllTimers();
+
+      const result = await promise;
+      expect(result).toBe("data:image/png;base64,mocked_cassette");
+      expect(enhanceSpy).toHaveBeenCalledWith(
+        "data:image/png;base64,mocked_cassette",
+        rawMixtapeStyle,
+        options,
+        undefined,
+      );
     });
 
     it("should reject with an AbortError when aborted during the mock delay", async () => {

@@ -145,9 +145,9 @@ Update after every commit. Format: `[ ] item – status/commit`.
 - [x] 28 README typos – 1ea519a; ARCHITECTURE.md refreshed – see latest commit
 - [x] `.nvmrc` (20) – 1ea519a. CI still hard-codes node 20; switching to `node-version-file` is left to item 27
       **Phase 3 – hardening (COMPLETED, owner-verified 2026-10-30):** [x] 8 throttled blob fetches (8/sec via p-throttle) – see commit [x] 9 idempotent hydrate + blob revoke on discard/replace – same commit [x] 10 abort + deferred start for mixtape generation – see commit [x] 13 MusicBrainz tiles whose art 404s are dropped from the grid (search response has no CAA flag, verified with curl) – see commit [x] 15 export swaps in 1200px tiles for proxied hosts (`hiResExport.ts`) – see commit [x] 16 direct fetch with proxy fallback (`fetchImageBlobData`) – see commit
-      **Phase 4 – features:** [ ] 6 [ ] 14
-      **Phase 5 – refactor:** [ ] 17 [ ] 18 [ ] 19 [ ] 20 [ ] 21 [ ] 25
-      **Phase 6 – polish:** [ ] 24 [ ] 26 [ ] 27
+      **Phase 4 – features (COMPLETED):** [x] 6 pagination UI (`useInfiniteQuery` + `Load More Results`) [x] 14 EXIF encoding (`UNICODE\0` UTF-16BE + length cap in `imageExport.ts`)
+      **Phase 5 – refactor (COMPLETED):** [x] 17 (`App.tsx` decomposed into `MixtapeForm`, `ModeTabs`, `Spinner`, lazy `HelpView`) [x] 18 (`AppRoute` discriminated union) [x] 19 (`imageExport.ts`, `resolveApiKey`, `OptionCardGroup`) [x] 20 (`BaseProvider` User-Agent removed, pure provider mappers) [x] 21 (removed `App.css`, `react.svg`, `vite.svg`, `BATCH_SIZE`, `[quality]` state) [x] 25 (`Record<Provider, boolean>`, cast-free provider metadata, `error instanceof Error`)
+      **Phase 6 – polish (COMPLETED):** [x] 24 (dialog/tab/label/button a11y + `index.html` pre-paint theme script) [x] 26 (`imageExport.test.ts`, `discogsProvider.test.ts`, `App.test.tsx`, Node 25+ `localStorage` setup) [x] 27 (`ci.yml` + `deploy.yml` aligned on `.nvmrc` + `actions-gh-pages@v4`)
 
 Session log:
 

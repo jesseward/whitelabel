@@ -1,13 +1,13 @@
 import type { AlbumArt, SearchResult, SearchParams } from "../types";
 import { BaseProvider } from "./baseProvider";
-import { useSettingsStore } from "../store/useSettingsStore";
+import { resolveApiKey } from "../store/useSettingsStore";
 
-interface LastFmImage {
+export interface LastFmImage {
   "#text": string;
   size: string;
 }
 
-interface LastFmAlbumMatch {
+export interface LastFmAlbumMatch {
   mbid: string;
   url: string;
   artist: string;
@@ -15,17 +15,33 @@ interface LastFmAlbumMatch {
   image: LastFmImage[];
 }
 
-interface LastFmSearchResponse {
+export interface LastFmSearchResponse {
   // Last.fm reports errors (bad key, rate limit) as HTTP 200 with these fields
   error?: number;
   message?: string;
   results?: {
     "opensearch:totalResults": string;
-    albummatches: {
-      album: LastFmAlbumMatch[];
+    albummatches?: {
+      album?: LastFmAlbumMatch[];
     };
   };
 }
+
+export const mapLastFmAlbums = (data: LastFmSearchResponse): AlbumArt[] => {
+  const albumList = data.results?.albummatches?.album;
+  return (Array.isArray(albumList) ? albumList : []).map(
+    (album): AlbumArt => ({
+      id: `lastfm-${album.mbid || album.url}`,
+      url:
+        album.image?.find((img) => img.size === "extralarge")?.["#text"] ||
+        album.image?.[0]?.["#text"] ||
+        "",
+      artist: album.artist,
+      album: album.name,
+      provider: "lastfm",
+    }),
+  );
+};
 
 export class LastFmProvider extends BaseProvider {
   name = "lastfm" as const;
@@ -33,9 +49,7 @@ export class LastFmProvider extends BaseProvider {
   protected baseUrl = "https://ws.audioscrobbler.com/2.0/";
 
   async search(params: SearchParams, page = 1): Promise<SearchResult> {
-    const apiKey =
-      useSettingsStore.getState().apiKeys.lastfm ||
-      import.meta.env.VITE_LASTFM_API_KEY;
+    const apiKey = resolveApiKey("lastfm");
     if (!apiKey) return { albums: [], totalResults: 0, page };
 
     const searchTerm = params.album || params.query;
@@ -60,23 +74,9 @@ export class LastFmProvider extends BaseProvider {
       );
     }
 
-    const albumList = data.results.albummatches?.album;
-    const albums = (Array.isArray(albumList) ? albumList : []).map(
-      (album): AlbumArt => ({
-        id: `${this.name}-${album.mbid || album.url}`,
-        url:
-          album.image?.find((img) => img.size === "extralarge")?.["#text"] ||
-          album.image?.[0]?.["#text"] ||
-          "",
-        artist: album.artist,
-        album: album.name,
-        provider: this.name,
-      }),
-    );
-
     return {
-      albums,
-      totalResults: parseInt(data.results["opensearch:totalResults"], 10),
+      albums: mapLastFmAlbums(data),
+      totalResults: parseInt(data.results["opensearch:totalResults"], 10) || 0,
       page,
     };
   }
