@@ -85,8 +85,7 @@ describe("SearchService", () => {
 
     it("prefers iTunes over MusicBrainz when deduplicating identical artist and album", async () => {
       vi.mocked(globalThis.fetch).mockImplementation((url) => {
-        const href = String(url);
-        if (href.includes("itunes.apple.com")) {
+        if (new URL(String(url)).hostname === "itunes.apple.com") {
           return Promise.resolve(
             jsonResponse({
               resultCount: 1,
@@ -167,8 +166,7 @@ describe("SearchService", () => {
     it("reports partial provider failures in errors while returning fulfilled results", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       vi.mocked(globalThis.fetch).mockImplementation((url) => {
-        const href = String(url);
-        if (href.includes("itunes.apple.com")) {
+        if (new URL(String(url)).hostname === "itunes.apple.com") {
           return Promise.resolve(
             jsonResponse({
               resultCount: 1,
